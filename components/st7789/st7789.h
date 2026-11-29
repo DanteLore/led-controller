@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 // Internal LCD wiring (diymore ESP32 1.9" board)
@@ -26,7 +27,8 @@
 #define COLOR_MAGENTA RGB565(255,   0, 255)
 #define COLOR_YELLOW  RGB565(255, 255,   0)
 
-void st7789_init(void);
+// flipped: draw the picture the other way up, for a screen mounted upside down
+void st7789_init(bool flipped);
 void st7789_fill(uint16_t colour);
 void st7789_fill_rect(int x, int y, int w, int h, uint16_t colour);
 

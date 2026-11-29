@@ -72,7 +72,7 @@ static void set_window(int x, int y, int x2, int y2)
     write_cmd(CMD_RAMWR);
 }
 
-void st7789_init(void)
+void st7789_init(bool flipped)
 {
     // Backlight on
     gpio_set_direction(ST7789_PIN_BL, GPIO_MODE_OUTPUT);
@@ -119,7 +119,9 @@ void st7789_init(void)
     write_data_byte(0x55);   // RGB565
 
     write_cmd(CMD_MADCTL);
-    write_data_byte(0xA0);   // MY | MV = landscape, 180° rotation
+    // Landscape (MV) either way up. Flipping both mirror bits turns the picture 180°; the panel's
+    // 170 rows sit in the middle of the chip's 240, so ROW_OFFSET is the same both ways.
+    write_data_byte(flipped ? 0x60 : 0xA0);   // MX | MV  or  MY | MV
 
     write_cmd(CMD_INVON);    // inversion required for this panel
 

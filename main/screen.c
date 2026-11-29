@@ -1,4 +1,5 @@
 #include "screen.h"
+#include "board.h"
 #include "sdkconfig.h"
 #include "st7789.h"
 #include "qr.h"
@@ -42,7 +43,7 @@ const bool screen_present = true;
 
 void screen_init(void)
 {
-    st7789_init();
+    st7789_init(SCREEN_FLIP);
 }
 
 // The logo, rendered from panel/splash.html by tools/make_splash.sh. Copied

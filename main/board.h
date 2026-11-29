@@ -26,3 +26,6 @@
 #define MIC_PIN_SCK  26
 #define MIC_PIN_WS   25
 #define MIC_PIN_SD   35
+
+// LCD: 1 if the screen is mounted upside down in the box, 0 for the board's normal way up
+#define SCREEN_FLIP  1
