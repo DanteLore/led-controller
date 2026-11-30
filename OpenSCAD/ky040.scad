@@ -15,6 +15,7 @@
 // Colours honour $alpha.
 
 use <lib/pin_header.scad>
+use <lib/shapes.scad>
 
 
 // PCB, measured from the component side with the pins on the left (x = 0)
@@ -100,4 +101,17 @@ module ky040_knob() {
     color("silver", $alpha)
     translate([0, 0, ky040_knob_height - 1])
     cylinder(d = ky040_knob_diameter, h = 1);
+}
+
+
+// Keep-out volume (encoder coordinates), grown by clearance c: the body,
+// the PCB and the pins behind it. Knob and shaft are in front of the panel.
+module ky040_keepout(c) {
+    back = ky040_body_height + ky040_pcb_size.z + 8.5;   // to the tips of the pins
+    box_between([-ky040_shaft_position.x, -ky040_shaft_position.y, -back],
+                [ky040_pcb_size.x - ky040_shaft_position.x,
+                 ky040_pcb_size.y - ky040_shaft_position.y,
+                 -ky040_body_height], c);
+    box_between([-ky040_body_size.x / 2, -ky040_body_size.y / 2, -ky040_body_height],
+                [ky040_body_size.x / 2, ky040_body_size.y / 2, 0], c);
 }

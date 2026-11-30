@@ -56,3 +56,11 @@ module inmp441() {
         mirror([0, 0, 1])
         pin_header(inmp441_header_pins, body_color = "yellow");
 }
+
+
+// Keep-out volume (mic coordinates), grown by clearance c: the board, the
+// chip and solder tails in front of it, and the headers behind it.
+module inmp441_keepout(c) {
+    translate([0, 0, -inmp441_pcb_thickness - 8.5 - c])
+    cylinder(d = inmp441_pcb_diameter + 2 * c, h = inmp441_pcb_thickness + 8.5 + 1.5 + 2 * c);
+}

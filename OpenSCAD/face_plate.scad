@@ -1,7 +1,8 @@
 // LED controller: front panel.
 //
 // Printed face down: the visible front face is z = 0, and everything
-// behind the panel (the ESP32 board, later its standoffs) is at z > 0.
+// behind the panel (outer wall, ribs, standoffs, screen and mic mounts) is at z > 0.
+// Seen from the front, Y is flipped: high Y is the bottom of the panel.
 // Panel coordinates: origin at the bottom-left corner of the front face.
 
 include <esp32.scad>
@@ -40,7 +41,7 @@ panel_size = [160, 50, 2];
 /* [Window] */
 // Set by hand to match the screen's viewable area. For now it matches the
 // whole screen glass (50 x 26) until the viewable area is measured.
-window_center = [65, 25];
+window_center = [75, 25];
 window_size = [50, 26];
 window_corner_radius = 2;
 window_bevel = 1;
@@ -48,7 +49,7 @@ window_bevel = 1;
 /* [Board placement] */
 // Where the center of the board's screen sits on the panel. Set by hand to
 // line the viewable area up with the window.
-esp32_screen_position = [65, 25];   // screen glass left edge 40 mm from the panel edge
+esp32_screen_position = [75, 25];   // screen glass left edge 50 mm from the panel edge
 // Turns the board about the screen center. 180 = USB port on the right, by
 // the switches (the firmware's SCREEN_FLIP turns the picture to match)
 esp32_rotation = 180; // [0, 180]
@@ -71,9 +72,40 @@ switch_lever_angle = 0; // [-20:5:20]
 /* [Mic placement] */
 // Gap between the back of the panel and the mic board's front face (mm).
 // Keep it above ~1.5 to clear the mic chip and the header solder tails.
-mic_gap = 3; // [0:0.5:10]
+mic_gap = 2; // [1.5:0.5:10]
 // Turns the mic board about the hole, to line its headers up (degrees)
 mic_rotation = 0; // [0:15:345]
+
+/* [Case] */
+// Outer wall round the whole panel, extending back from the panel's back face
+wall_thickness = 2;
+wall_depth = 20;
+// Ribs across the panel (along Y), cut back wherever a part needs room
+rib_thickness = 1.6;
+rib_height = 12;
+// Gap kept between ribs and any part (mm)
+rib_clearance = 0.5;
+
+/* [Screen mount] */
+// Glass held this far off the back of the panel, so screwing down never presses on it
+screen_clearance = 0.3; // [0:0.1:1]
+// Gap round the glass inside the holder, per side: small = snug
+screen_fit = 0.15; // [0:0.05:0.5]
+screen_holder_wall = 1.2;
+// How far the holder reaches back from the panel (covers the glass edge)
+screen_holder_depth = 1.5;
+// Standoffs for M2 self-tapping screws (M2 x 6)
+standoff_diameter = 4.5;
+standoff_hole = 1.7;
+// Gap kept between standoffs and parts on the board (mm)
+standoff_clearance = 0.3;
+
+/* [Mic mount] */
+// Gap round the mic board in its pocket, per side
+mic_pocket_fit = 0.2;
+mic_pocket_wall = 1.2;
+// Width of the ledge the board's front rests on (stays clear of the solder tails)
+mic_ledge = 1.2;
 
 /* [Panel] */
 knob_diameter = 8;
@@ -82,12 +114,19 @@ mic_diameter = 2;
 
 // [x, y, diameter]
 panel_holes = [
-    [18,                 panel_size[1] / 2,                 knob_diameter],     // Left knob
-    [panel_size[0] - 40, panel_size[1] / 2,                 knob_diameter],     // Right knob
-    [panel_size[0] - 21, panel_size[1] / 4,                 switch_diameter],   // Top switch
-    [panel_size[0] - 21, panel_size[1] - panel_size[1] / 4, switch_diameter],   // Bottom switch
-    [8,                  panel_size[1] - 8,                 mic_diameter],      // Mic port
+    [28,                 panel_size[1] / 2,                 knob_diameter],     // Left knob
+    [panel_size[0] - 30, panel_size[1] / 2,                 knob_diameter],     // Right knob
+    [panel_size[0] - 11, panel_size[1] / 4,                 switch_diameter],   // Top switch
+    [panel_size[0] - 11, panel_size[1] - panel_size[1] / 4, switch_diameter],   // Bottom switch
+    [11.5,               panel_size[1] - 11.5,              mic_diameter],      // Mic port (front view: bottom left)
 ];
+
+// Which of esp32_mounting_holes get standoffs: the four corners. The pair at
+// x = 7 would sit under the screen.
+esp32_standoff_holes = [0, 1, 4, 5];
+
+// Where the ribs run (panel x), in the gaps between parts
+rib_x = [42, 116, 143.4];
 
 
 // *********************************************************************************
@@ -118,12 +157,132 @@ mic_placement(panel_holes[4]) fit_check() inmp441();
 // Modules
 // *********************************************************************************
 
+// The printed part: panel, outer wall, ribs and all the mounts, with the
+// window and holes cut through.
 module face_plate() {
     color("grey")
     difference() {
-        cube(panel_size);
+        union() {
+            cube(panel_size);
+            outer_wall();
+            ribs();
+            esp32_standoffs();
+            screen_holder();
+            mic_pocket();
+        }
         window();
         drill_holes(panel_holes, panel_size.z);
+        esp32_screw_holes();
+    }
+}
+
+// 2 mm wall round the whole panel, running back wall_depth from the back face
+module outer_wall() {
+    difference() {
+        cube([panel_size.x, panel_size.y, panel_size.z + wall_depth]);
+        translate([wall_thickness, wall_thickness, -1])
+            cube([panel_size.x - 2 * wall_thickness, panel_size.y - 2 * wall_thickness,
+                  panel_size.z + wall_depth + 2]);
+    }
+}
+
+// Ribs across the panel from wall to wall, stiffening it against button and
+// knob presses. Cut back wherever a part (or the USB plug) needs room.
+module ribs() {
+    difference() {
+        for (x = rib_x)
+            translate([x - rib_thickness / 2, wall_thickness - 0.01, panel_size.z - 0.01])
+            cube([rib_thickness, panel_size.y - 2 * wall_thickness + 0.02, rib_height]);
+        part_keepouts(rib_clearance);
+    }
+}
+
+// Every part's keep-out volume, in place, grown by c
+module part_keepouts(c) {
+    esp32_placement() {
+        esp32_keepout(c);
+        esp32_usb_plug_keepout(c);
+    }
+    encoder_placement(panel_holes[0], left_encoder_rotation) ky040_keepout(c);
+    encoder_placement(panel_holes[1], right_encoder_rotation) ky040_keepout(c);
+    switch_placement(panel_holes[2]) mini_toggle_keepout(c, switch_nut_gap, 9.6);
+    switch_placement(panel_holes[3]) mini_toggle_keepout(c, switch_nut_gap, 10.5);
+    mic_placement(panel_holes[4]) inmp441_keepout(c);
+}
+
+// The back of the panel, in board coordinates (see esp32_placement)
+function esp32_panel_back_z() = esp32_screen_face_center.z + screen_clearance;
+
+// Standoffs from the back of the panel up to the PCB at the corner mounting
+// holes, trimmed wherever they'd touch a part on the board
+module esp32_standoffs() {
+    esp32_placement()
+    difference() {
+        for (i = esp32_standoff_holes) {
+            h = esp32_mounting_holes[i];
+            translate([h.x, h.y, esp32_board_size.z])
+                cylinder(d = standoff_diameter, h = esp32_panel_back_z() - esp32_board_size.z + 0.01);
+        }
+        esp32_front_keepout(standoff_clearance);
+    }
+}
+
+// Pilot holes for M2 self-tapping screws, through the standoffs and 1 mm
+// into the panel (leaving 1 mm of front face). Use M2 x 6.
+module esp32_screw_holes() {
+    esp32_placement()
+    for (i = esp32_standoff_holes) {
+        h = esp32_mounting_holes[i];
+        translate([h.x, h.y, -1])
+            cylinder(d = standoff_hole, h = esp32_panel_back_z() + 2);
+    }
+}
+
+// A frame round the screen glass on the back of the panel, holding it snugly
+// in place sideways. Trimmed clear of the parts on the board.
+module screen_holder() {
+    top = esp32_panel_back_z() + 0.01;
+    esp32_placement()
+    difference() {
+        translate([0, 0, top - 0.01 - screen_holder_depth])
+        linear_extrude(screen_holder_depth + 0.01)
+        difference() {
+            offset(delta = screen_fit + screen_holder_wall) screen_outline();
+            offset(delta = screen_fit) screen_outline();
+        }
+        esp32_front_keepout(standoff_clearance, screen = false);
+    }
+}
+
+module screen_outline() {
+    translate([esp32_screen_offset.x, esp32_screen_offset.y])
+    square([esp32_screen_size.x, esp32_screen_size.y]);
+}
+
+// A round pocket behind the mic hole that the mic board drops into from the
+// back. Its front rests on a ledge (forming a small sealed chamber behind the
+// hole), and two keys fit the notches in the board's edge so it can't turn.
+module mic_pocket() {
+    top = mic_gap + 0.01;                         // the back of the panel, in mic coordinates
+    bottom = -(inmp441_pcb_thickness + 0.4);      // just past the back of the board
+    id = inmp441_pcb_diameter + 2 * mic_pocket_fit;
+
+    mic_placement(panel_holes[4]) {
+        // wall
+        difference() {
+            translate([0, 0, bottom]) cylinder(d = id + 2 * mic_pocket_wall, h = top - bottom);
+            translate([0, 0, bottom - 1]) cylinder(d = id, h = top - bottom + 2);
+        }
+        // ledge the board's front rests on
+        difference() {
+            cylinder(d = id + 0.01, h = top);
+            translate([0, 0, -1]) cylinder(d = id - 2 * mic_ledge, h = top + 2);
+        }
+        // keys into the edge notches
+        for (a = inmp441_notch_angles)
+            rotate([0, 0, a])
+            translate([inmp441_pcb_diameter / 2, 0, bottom])
+            cylinder(d = inmp441_notch_diameter - 2 * mic_pocket_fit, h = top - bottom);
     }
 }
 
@@ -135,11 +294,11 @@ module window() {
 
 // Moves its children from board coordinates to panel coordinates: the board
 // flipped screen-side down, screen face centered on esp32_screen_position
-// and resting on the back of the panel, turned by esp32_rotation.
+// screen_clearance off the back of the panel, turned by esp32_rotation.
 // Anything tied to the board goes through this, e.g. later:
 //   esp32_placement() for (h = esp32_mounting_holes) translate([h.x, h.y]) standoff();
 module esp32_placement() {
-    translate([esp32_screen_position.x, esp32_screen_position.y, panel_size.z])
+    translate([esp32_screen_position.x, esp32_screen_position.y, panel_size.z + screen_clearance])
     rotate([0, 0, esp32_rotation])
     rotate([180, 0, 0])
     translate(-esp32_screen_face_center)

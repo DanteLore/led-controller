@@ -58,3 +58,11 @@ module drill_holes(holes, thickness) {
         translate([h.x, h.y, -1])
         cylinder(d = h.z, h = thickness + 2);
 }
+
+
+// Box between two corners, grown by c on every side.
+// Handy for keep-out volumes: box_between([x0, y0, z0], [x1, y1, z1], 0.5).
+module box_between(lo, hi, c = 0) {
+    translate(lo - [c, c, c])
+    cube(hi - lo + [2 * c, 2 * c, 2 * c]);
+}

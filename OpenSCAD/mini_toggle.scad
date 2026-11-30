@@ -66,3 +66,16 @@ module mini_toggle(pins, body_height, lever_length, lever_angle = 0) {
             sphere(d = mini_toggle_lever_tip_diameter);
     }
 }
+
+
+// Keep-out volume (switch coordinates), grown by clearance c: body and pins,
+// plus the inner nut between the body and the panel (nut_gap deep).
+mini_toggle_nut_across_corners = 11;   // M6 nut
+module mini_toggle_keepout(c, nut_gap, body_height = 10.5) {
+    translate([0, 0, -body_height - mini_toggle_pin_size.z - c])
+    linear_extrude(body_height + mini_toggle_pin_size.z + 2 * c)
+    offset(delta = c)
+    square(mini_toggle_body_size, center = true);
+
+    cylinder(d = mini_toggle_nut_across_corners + 2 * c, h = nut_gap);
+}

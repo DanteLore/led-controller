@@ -118,3 +118,52 @@ module esp32_button() {
     rounded_rectangle([esp32_button_cap_size.x, esp32_button_cap_size.y],
                       esp32_button_cap_corner_radius);
 }
+
+
+// *********************************************************************************
+// Keep-out volumes (board coordinates), grown by clearance c on every side.
+// Printed parts are cut back by these so they never touch the board.
+// *********************************************************************************
+
+esp32_header_tail = 2;     // solder tails stick out this far on the component side
+esp32_header_back = 8.5;   // plastic + long pins on the back side
+
+// Everything on the component (screen) side of the PCB. The screen module
+// is treated as solid from the PCB up to the glass. screen = false leaves
+// the screen out, for the screen holder, which hugs the glass more closely.
+module esp32_front_keepout(c, screen = true) {
+    top = esp32_board_size.z;
+
+    if (screen)
+        box_between([esp32_screen_offset.x, esp32_screen_offset.y, top],
+                    esp32_screen_offset + esp32_screen_size, c);
+
+    box_between(esp32_usb_offset, esp32_usb_offset + esp32_usb_size, c);
+
+    for (p = esp32_button_positions)
+        box_between(p, p + esp32_button_body_size + [0, 0, esp32_button_cap_size.z], c);
+
+    for (y = esp32_header_rows_y)
+        box_between([esp32_header_x0 - 0.5, y - 0.5, top],
+                    [esp32_header_x0 + (esp32_header_pins - 1) * 2.54 + 0.5, y + 0.5,
+                     top + esp32_header_tail], c);
+}
+
+// The whole board: component side, PCB and the headers on the back
+module esp32_keepout(c) {
+    esp32_front_keepout(c);
+    box_between([0, 0, 0], esp32_board_size, c);
+    for (y = esp32_header_rows_y)
+        box_between([esp32_header_x0 - 1.27, y - 1.27, -esp32_header_back],
+                    [esp32_header_x0 + (esp32_header_pins - 1) * 2.54 + 1.27, y + 1.27, 0], c);
+}
+
+// Room for a right-angle USB-C plug and its cable bend, off the end of the port
+esp32_usb_plug_room = [20, 14, 20];   // length out from the port, width, depth behind
+module esp32_usb_plug_keepout(c) {
+    center_y = esp32_usb_offset.y + esp32_usb_size.y / 2;
+    box_between([esp32_usb_offset.x - esp32_usb_plug_room.x, center_y - esp32_usb_plug_room.y / 2,
+                 -esp32_usb_plug_room.z],
+                [esp32_usb_offset.x, center_y + esp32_usb_plug_room.y / 2,
+                 esp32_usb_offset.z + esp32_usb_size.z + 2], c);
+}
