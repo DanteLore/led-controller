@@ -46,18 +46,18 @@ window_bevel = 1;
 // line the viewable area up with the window.
 esp32_screen_position = [70, 25];
 
-/* [Hidden] */
+/* [Panel] */
 knob_diameter = 8;
 switch_diameter = 6;
 mic_diameter = 2;
 
 // [x, y, diameter]
 panel_holes = [
-    [18,  panel_size[1] / 2,                 knob_diameter],     // Left knob
-    [122, panel_size[1] / 2,                 knob_diameter],     // Right knob
-    [139, panel_size[1] / 4,                 switch_diameter],   // Top switch
-    [139, panel_size[1] - panel_size[1] / 4, switch_diameter],   // Bottom switch
-    [8,   panel_size[1] - 8,                 mic_diameter],      // Mic port
+    [18,                 panel_size[1] / 2,                 knob_diameter],     // Left knob
+    [panel_size[0] - 40, panel_size[1] / 2,                 knob_diameter],     // Right knob
+    [panel_size[0] - 21, panel_size[1] / 4,                 switch_diameter],   // Top switch
+    [panel_size[0] - 21, panel_size[1] - panel_size[1] / 4, switch_diameter],   // Bottom switch
+    [8,                  panel_size[1] - 8,                 mic_diameter],      // Mic port
 ];
 
 
