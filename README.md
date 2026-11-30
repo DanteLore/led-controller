@@ -45,6 +45,8 @@ led-controller/
 ├── tools/editor_server.py ← runs the editor on the Mac with a pretend controller
 ├── HARDWARE.md          ← pinouts, strip wiring, power, parts and design decisions
 ├── panel/splash.html   ← the boot splash artwork (tools/make_splash.sh → main/splash.rgb565)
+├── panel/front-panel.html ← front panel artwork; tools/make_panel.sh takes its positions from
+│                      OpenSCAD/panel_dims.scad (→ panel/cad-dims.js) and renders the PDF
 ├── pinout.html / .pdf   ← printable bench wiring card for the diymore LCD board
 ├── schematic.html / .pdf ← full circuit schematic, parts list and wiring rules
 └── README.md            ← this file
