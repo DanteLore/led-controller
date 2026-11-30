@@ -1,0 +1,87 @@
+#!/bin/bash
+# Fit checks for the front panel.
+#
+#   ./check.sh
+#
+# Renders face_plate.scad (which runs its asserts), then each check in
+# checks.scad, and reports any solid overlap with its size and position.
+# Exits non-zero if anything fails. Needs OpenSCAD on the PATH (or set OPENSCAD).
+
+set -u
+cd "$(dirname "$0")"
+OPENSCAD=${OPENSCAD:-openscad}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+failed=0
+
+# Must match part_names in face_plate.scad
+parts=("esp32" "left encoder" "right encoder" "power switch" "mode switch" "mic")
+
+# Volume and bounding box of an ASCII STL, or nothing if it's empty
+measure() {
+    python3 -I - "$1" <<'EOF'
+import sys
+tris, cur = [], []
+for line in open(sys.argv[1]):
+    w = line.split()
+    if w and w[0] == "vertex":
+        cur.append([float(v) for v in w[1:]])
+        if len(cur) == 3:
+            tris.append(cur)
+            cur = []
+vol = abs(sum((a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+               + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6 for a, b, c in tris))
+if vol > 0.1:          # below this, two parts only touch (faceting noise)
+    pts = [p for t in tris for p in t]
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    print("%.2f mm3 at x %.1f..%.1f, y %.1f..%.1f, z %.1f..%.1f"
+          % (vol, lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
+EOF
+}
+
+# run LABEL CHECK [extra -D settings...]
+run() {
+    local label=$1 check=$2
+    shift 2
+    local out="$tmp/out.stl" log result
+    rm -f "$out"
+    log=$("$OPENSCAD" --backend=manifold -D show_assembly=false -D "check=\"$check\"" "$@" \
+          -o "$out" checks.scad 2>&1)
+    if grep -qE "ERROR|Assertion" <<<"$log"; then
+        echo "FAIL  $label: $(grep -m1 -E 'ERROR|Assertion' <<<"$log")"
+        failed=1
+        return
+    fi
+    result=""
+    [ -s "$out" ] && result=$(measure "$out")
+    if [ -z "$result" ]; then
+        echo "ok    $label"
+    else
+        echo "FAIL  $label: $result"
+        failed=1
+    fi
+}
+
+# The panel itself: renders, and its asserts hold
+log=$("$OPENSCAD" --backend=manifold -o "$tmp/panel.stl" face_plate.scad 2>&1)
+if grep -qE "ERROR|Assertion|WARNING" <<<"$log"; then
+    echo "FAIL  panel renders: $(grep -m1 -E 'ERROR|Assertion|WARNING' <<<"$log")"
+    failed=1
+else
+    echo "ok    panel renders"
+fi
+
+run "panel clear of the esp32"    esp32
+run "panel clear of the encoders" encoders
+run "panel clear of the switches" switches
+run "panel clear of the mic"      mic
+run "ribs clear of every part"    ribs
+
+for ((i = 0; i < ${#parts[@]}; i++)); do
+    for ((j = i + 1; j < ${#parts[@]}; j++)); do
+        run "${parts[i]} clear of ${parts[j]}" parts -D a=$i -D b=$j
+    done
+done
+
+exit $failed

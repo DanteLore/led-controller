@@ -108,7 +108,7 @@ mic_pocket_wall = 1.2;
 // Width of the ledge the board's front rests on (stays clear of the solder tails)
 mic_ledge = 1.2;
 
-/* [Panel] */
+/* [Holes] */
 knob_diameter = 8;
 switch_diameter = 6;
 mic_diameter = 2;
@@ -126,32 +126,47 @@ panel_holes = [
 // x = 7 would sit under the screen.
 esp32_standoff_holes = [0, 1, 4, 5];
 
-// Where the ribs run (panel x), in the gaps between parts
-rib_x = [42, 116, 143.4];
+// Where the ribs run (panel x), in the gaps between parts. There's no room
+// for one between the right encoder and the switches. check.sh checks every
+// rib clears the parts by rib_clearance.
+rib_x = [42, 116];
+
+// Parts behind the panel, by index, for part_keepout() and check.sh
+part_names = ["esp32", "left encoder", "right encoder", "power switch", "mode switch", "mic"];
+
+// Draw the panel with the parts in place. check.sh turns this off.
+show_assembly = true;
+
+assert(window_bevel < panel_size.z, "window_bevel must be less than the panel thickness");
 
 
 // *********************************************************************************
 // Main
 // *********************************************************************************
 
-face_plate();
+if (show_assembly) assembly();
 
-// Fit check only: the ESP32 board behind the window
-translate([0, 0, board_gap])
-    esp32_placement()
-    fit_check()
-    esp32();
+// The printed panel, with every part shown in place for checking fit
+module assembly() {
+    face_plate();
 
-// Fit check only: encoders (with knobs) in the two knob holes
-encoder_placement(panel_holes[0], left_encoder_rotation) fit_check() ky040();
-encoder_placement(panel_holes[1], right_encoder_rotation) fit_check() ky040();
+    // The ESP32 board behind the window
+    translate([0, 0, board_gap])
+        esp32_placement()
+        fit_check()
+        esp32();
 
-// Fit check only: power switch (SPST) and mode switch (SPDT)
-switch_placement(panel_holes[2]) fit_check() mts102(switch_lever_angle);
-switch_placement(panel_holes[3]) fit_check() mts103(switch_lever_angle);
+    // Encoders (with knobs) in the two knob holes
+    encoder_placement(panel_holes[0], left_encoder_rotation) fit_check() ky040();
+    encoder_placement(panel_holes[1], right_encoder_rotation) fit_check() ky040();
 
-// Fit check only: mic board floating behind the mic hole (mounting to come)
-mic_placement(panel_holes[4]) fit_check() inmp441();
+    // Power switch (SPST) and mode switch (SPDT)
+    switch_placement(panel_holes[2]) fit_check() mts102(switch_lever_angle);
+    switch_placement(panel_holes[3]) fit_check() mts103(switch_lever_angle);
+
+    // Mic board in its pocket behind the mic hole
+    mic_placement(panel_holes[4]) fit_check() inmp441();
+}
 
 
 // *********************************************************************************
@@ -191,12 +206,17 @@ module outer_wall() {
 // knob presses. Cut back wherever a part (or the USB plug) needs room.
 module ribs() {
     difference() {
-        for (x = rib_x)
-            translate([x - rib_thickness / 2, wall_thickness - 0.01, panel_size.z - 0.01])
-            cube([rib_thickness, panel_size.y - 2 * wall_thickness + 0.02, rib_height]);
+        rib_blanks();
         part_keepouts(rib_clearance, usb_plug = false);
         usb_rib_cut(rib_clearance);
     }
+}
+
+// The ribs before anything is cut out of them
+module rib_blanks() {
+    for (x = rib_x)
+        translate([x - rib_thickness / 2, wall_thickness - 0.01, panel_size.z - 0.01])
+        cube([rib_thickness, panel_size.y - 2 * wall_thickness + 0.02, rib_height]);
 }
 
 // The gap the ribs leave for the USB plug, with its sides sloping out at
@@ -218,25 +238,31 @@ module usb_rib_cut(c) {
     }
 }
 
+// One part's keep-out volume (by index into part_names), in place, grown by c
+module part_keepout(i, c) {
+    if (i == 0) esp32_placement() esp32_keepout(c);
+    if (i == 1) encoder_placement(panel_holes[0], left_encoder_rotation) ky040_keepout(c);
+    if (i == 2) encoder_placement(panel_holes[1], right_encoder_rotation) ky040_keepout(c);
+    if (i == 3) switch_placement(panel_holes[2]) mini_toggle_keepout(c, switch_nut_gap, mts102_body_height);
+    if (i == 4) switch_placement(panel_holes[3]) mini_toggle_keepout(c, switch_nut_gap, mts103_body_height);
+    if (i == 5) mic_placement(panel_holes[4]) inmp441_keepout(c);
+}
+
 // Every part's keep-out volume, in place, grown by c.
 // usb_plug = false leaves out the room for the USB plug.
 module part_keepouts(c, usb_plug = true) {
-    esp32_placement() {
-        esp32_keepout(c);
-        if (usb_plug) esp32_usb_plug_keepout(c);
-    }
-    encoder_placement(panel_holes[0], left_encoder_rotation) ky040_keepout(c);
-    encoder_placement(panel_holes[1], right_encoder_rotation) ky040_keepout(c);
-    switch_placement(panel_holes[2]) mini_toggle_keepout(c, switch_nut_gap, 9.6);
-    switch_placement(panel_holes[3]) mini_toggle_keepout(c, switch_nut_gap, 10.5);
-    mic_placement(panel_holes[4]) inmp441_keepout(c);
+    for (i = [0 : len(part_names) - 1]) part_keepout(i, c);
+    if (usb_plug) esp32_placement() esp32_usb_plug_keepout(c);
 }
 
 // The back of the panel, in board coordinates (see esp32_placement)
 function esp32_panel_back_z() = esp32_screen_face_center.z + screen_clearance;
 
 // Standoffs from the back of the panel up to the PCB at the corner mounting
-// holes, trimmed wherever they'd touch a part on the board
+// holes, trimmed wherever they'd touch a part on the board.
+// The holes at the far end sit right beside the glass (that's the board's
+// design), so those standoffs get a flat face along the screen's end, about
+// 0.5 mm from the screw hole: a clean D shape rather than a corner bitten out.
 module esp32_standoffs() {
     esp32_placement()
     difference() {
@@ -246,7 +272,16 @@ module esp32_standoffs() {
                 cylinder(d = standoff_diameter, h = esp32_panel_back_z() - esp32_board_size.z + 0.01);
         }
         esp32_front_keepout(standoff_clearance);
+        screen_band(standoff_clearance);
     }
+}
+
+// The strip of board the screen runs along, the full width of the board
+// (board coordinates), grown by c along X
+module screen_band(c) {
+    box_between([esp32_screen_offset.x - c, -1, esp32_board_size.z],
+                [esp32_screen_offset.x + esp32_screen_size.x + c, esp32_board_size.y + 1,
+                 esp32_screen_offset.z + esp32_screen_size.z + c]);
 }
 
 // Pilot holes for M2 self-tapping screws, through the standoffs and 1 mm

@@ -24,15 +24,19 @@ mini_toggle_pin_pitch = 4.5;
 mini_toggle_lever_base_diameter = 2.5;
 mini_toggle_lever_tip_diameter = 3.5;
 
+// Body heights (body top to the base the pins come out of)
+mts102_body_height = 9.6;
+mts103_body_height = 10.5;
+
 
 // Power switch: SPST, two pins (one end and the middle)
 module mts102(lever_angle = 0) {
-    mini_toggle(pins = [-1, 0], body_height = 9.6, lever_length = 11, lever_angle = lever_angle);
+    mini_toggle(pins = [-1, 0], body_height = mts102_body_height, lever_length = 11, lever_angle = lever_angle);
 }
 
 // Mode switch: SPDT ON-OFF-ON, three pins
 module mts103(lever_angle = 0) {
-    mini_toggle(pins = [-1, 0, 1], body_height = 10.5, lever_length = 10, lever_angle = lever_angle);
+    mini_toggle(pins = [-1, 0, 1], body_height = mts103_body_height, lever_length = 10, lever_angle = lever_angle);
 }
 
 
@@ -71,7 +75,7 @@ module mini_toggle(pins, body_height, lever_length, lever_angle = 0) {
 // Keep-out volume (switch coordinates), grown by clearance c: body and pins,
 // plus the inner nut between the body and the panel (nut_gap deep).
 mini_toggle_nut_across_corners = 11;   // M6 nut
-module mini_toggle_keepout(c, nut_gap, body_height = 10.5) {
+module mini_toggle_keepout(c, nut_gap, body_height) {
     translate([0, 0, -body_height - mini_toggle_pin_size.z - c])
     linear_extrude(body_height + mini_toggle_pin_size.z + 2 * c)
     offset(delta = c)
