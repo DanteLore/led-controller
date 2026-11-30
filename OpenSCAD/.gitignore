@@ -1,0 +1,13 @@
+# Exports: regenerate from the .scad files
+*.stl
+*.3mf
+*.amf
+*.off
+*.dxf
+*.svg
+*.png
+*.gcode
+
+# Editor backups
+*~
+*.bak
