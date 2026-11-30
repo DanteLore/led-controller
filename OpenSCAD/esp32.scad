@@ -30,6 +30,18 @@ esp32_mounting_holes = [
 esp32_screen_size = [50, 26, 1];
 esp32_screen_offset = [8, 2, 4];   // bottom-left corner of the glass, from the board origin
 
+// Viewable area: how far in from each edge of the glass the picture starts.
+// [USB end (x = 0 side), far end, y = 0 side, y = max side]. Measured.
+esp32_screen_viewable_inset = [6, 2, 2, 2];
+esp32_screen_viewable_min = [esp32_screen_offset.x + esp32_screen_viewable_inset[0],
+                             esp32_screen_offset.y + esp32_screen_viewable_inset[2]];
+esp32_screen_viewable_max = [esp32_screen_offset.x + esp32_screen_size.x - esp32_screen_viewable_inset[1],
+                             esp32_screen_offset.y + esp32_screen_size.y - esp32_screen_viewable_inset[3]];
+
+// The screen's ribbon cable wraps round the glass edge at the USB end, down
+// to the PCB. Printed parts keep this much room clear beyond that edge.
+esp32_screen_ribbon_room = 3;
+
 // Center of the screen's front face: the point used to line the board up
 // with the window on the panel
 esp32_screen_face_center = esp32_screen_offset
@@ -76,6 +88,13 @@ module esp32() {
     color("black", $alpha)
     translate(esp32_screen_offset)
     cube(esp32_screen_size);
+
+    // Viewable area, drawn on the glass so it can be lined up with the window
+    color("royalblue", $alpha)
+    translate([esp32_screen_viewable_min.x, esp32_screen_viewable_min.y,
+               esp32_screen_offset.z + esp32_screen_size.z])
+    cube([esp32_screen_viewable_max.x - esp32_screen_viewable_min.x,
+          esp32_screen_viewable_max.y - esp32_screen_viewable_min.y, 0.01]);
 
     // USB port: a hollow shell, open at the front
     color("silver", $alpha)
@@ -137,6 +156,14 @@ module esp32_front_keepout(c, screen = true) {
     if (screen)
         box_between([esp32_screen_offset.x, esp32_screen_offset.y, top],
                     esp32_screen_offset + esp32_screen_size, c);
+
+    // Ribbon cable round the glass edge at the USB end (also with screen = false,
+    // so the screen holder leaves that side open). Runs past the glass face so
+    // nothing printed is left in its way.
+    box_between([esp32_screen_offset.x - esp32_screen_ribbon_room, esp32_screen_offset.y, top],
+                [esp32_screen_offset.x,
+                 esp32_screen_offset.y + esp32_screen_size.y,
+                 esp32_screen_offset.z + esp32_screen_size.z + 1], c);
 
     box_between(esp32_usb_offset, esp32_usb_offset + esp32_usb_size, c);
 

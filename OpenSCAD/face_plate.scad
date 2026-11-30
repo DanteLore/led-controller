@@ -39,10 +39,11 @@ ghost_opacity = 0.3; // [0.05:0.05:1]
 panel_size = [160, 50, 2];
 
 /* [Window] */
-// Set by hand to match the screen's viewable area. For now it matches the
-// whole screen glass (50 x 26) until the viewable area is measured.
-window_center = [75, 25];
-window_size = [50, 26];
+// Set by hand to match the screen's viewable area (42 x 22: the glass less
+// 6 mm at the USB end and 2 mm on the other sides). The glass rests behind
+// the lip this leaves.
+window_center = [73, 25];
+window_size = [42, 22];
 window_corner_radius = 2;
 window_bevel = 1;
 
