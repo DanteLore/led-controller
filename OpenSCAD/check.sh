@@ -14,6 +14,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failed=0
 
+# Use the fast Manifold backend where this OpenSCAD has it (2024+ builds);
+# 2021.01 doesn't know the option and would refuse to run at all.
+backend=()
+"$OPENSCAD" --help 2>&1 | grep -q -- --backend && backend=(--backend=manifold)
+
 # Must match part_names in face_plate.scad
 parts=("esp32" "left encoder" "right encoder" "power switch" "mode switch" "mic")
 
@@ -46,10 +51,17 @@ run() {
     shift 2
     local out="$tmp/out.stl" log result
     rm -f "$out"
-    log=$("$OPENSCAD" --backend=manifold -D show_assembly=false -D "check=\"$check\"" "$@" \
+    log=$("$OPENSCAD" "${backend[@]}" -D show_assembly=false -D "check=\"$check\"" "$@" \
           -o "$out" checks.scad 2>&1)
     if grep -qE "ERROR|Assertion" <<<"$log"; then
         echo "FAIL  $label: $(grep -m1 -E 'ERROR|Assertion' <<<"$log")"
+        failed=1
+        return
+    fi
+    # An empty intersection writes no file (and exits non-zero): that's a pass.
+    # No file for any other reason means OpenSCAD didn't run properly.
+    if [ ! -s "$out" ] && ! grep -qiE "top level object is empty|no top level geometry" <<<"$log"; then
+        echo "FAIL  $label: OpenSCAD didn't render: $(tail -n1 <<<"$log")"
         failed=1
         return
     fi
@@ -64,9 +76,12 @@ run() {
 }
 
 # The panel itself: renders, and its asserts hold
-log=$("$OPENSCAD" --backend=manifold -o "$tmp/panel.stl" face_plate.scad 2>&1)
+log=$("$OPENSCAD" "${backend[@]}" -o "$tmp/panel.stl" face_plate.scad 2>&1)
 if grep -qE "ERROR|Assertion|WARNING" <<<"$log"; then
     echo "FAIL  panel renders: $(grep -m1 -E 'ERROR|Assertion|WARNING' <<<"$log")"
+    failed=1
+elif [ ! -s "$tmp/panel.stl" ]; then
+    echo "FAIL  panel renders: no output: $(tail -n1 <<<"$log")"
     failed=1
 else
     echo "ok    panel renders"
