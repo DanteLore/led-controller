@@ -16,9 +16,10 @@ pin_tip_taper   = 0.3;   // length of the pointed tip at each end
 // The plastic sits on z = 0, the long pins point up (+Z) and the short
 // solder tails point down (-Z), ready to go through a PCB.
 // To mount one under a board (pins pointing down), mirror([0, 0, 1]) it.
-module pin_header(pins) {
+// body_color is the plastic: black on most headers, yellow on some modules.
+module pin_header(pins, body_color = "#222") {
     // plastic body: one chamfered block per pin, like the real thing
-    color("#222", $alpha)
+    color(body_color, $alpha)
     for (i = [0 : pins - 1])
         translate([i * pin_pitch, 0, 0])
         linear_extrude(pin_body_height)
