@@ -194,15 +194,36 @@ module ribs() {
         for (x = rib_x)
             translate([x - rib_thickness / 2, wall_thickness - 0.01, panel_size.z - 0.01])
             cube([rib_thickness, panel_size.y - 2 * wall_thickness + 0.02, rib_height]);
-        part_keepouts(rib_clearance);
+        part_keepouts(rib_clearance, usb_plug = false);
+        usb_rib_cut(rib_clearance);
     }
 }
 
-// Every part's keep-out volume, in place, grown by c
-module part_keepouts(c) {
+// The gap the ribs leave for the USB plug, with its sides sloping out at
+// 45° as they go back from the panel, so the rib ends are ramps rather than
+// square steps. Narrowest (the plug's width) at the back of the panel.
+module usb_rib_cut(c) {
+    back = esp32_panel_back_z();                       // board coordinates
+    deep = -esp32_usb_plug_room.z;                     // furthest back the cut reaches
+    splay = back - deep;                               // 45°: widen 1 mm per mm back
+    x0 = esp32_usb_offset.x - esp32_usb_plug_room.x;
+    x1 = esp32_usb_offset.x;
+    y = esp32_usb_offset.y + esp32_usb_size.y / 2;
+    w = esp32_usb_plug_room.y / 2;
+
+    esp32_placement()
+    hull() {
+        box_between([x0, y - w, back], [x1, y + w, back + 1], c);
+        box_between([x0, y - w - splay, deep], [x1, y + w + splay, deep + 0.01], c);
+    }
+}
+
+// Every part's keep-out volume, in place, grown by c.
+// usb_plug = false leaves out the room for the USB plug.
+module part_keepouts(c, usb_plug = true) {
     esp32_placement() {
         esp32_keepout(c);
-        esp32_usb_plug_keepout(c);
+        if (usb_plug) esp32_usb_plug_keepout(c);
     }
     encoder_placement(panel_holes[0], left_encoder_rotation) ky040_keepout(c);
     encoder_placement(panel_holes[1], right_encoder_rotation) ky040_keepout(c);
