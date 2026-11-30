@@ -38,20 +38,27 @@ ghost_opacity = 0.3; // [0.05:0.05:1]
 panel_size = [160, 50, 2];
 
 /* [Window] */
-// Set by hand to match the screen's viewable area
-window_center = [70, 25];
-window_size = [50, 25];
+// Set by hand to match the screen's viewable area. For now it matches the
+// whole screen glass (50 x 26) until the viewable area is measured.
+window_center = [65, 25];
+window_size = [50, 26];
 window_corner_radius = 2;
 window_bevel = 1;
 
 /* [Board placement] */
 // Where the center of the board's screen sits on the panel. Set by hand to
 // line the viewable area up with the window.
-esp32_screen_position = [70, 25];
+esp32_screen_position = [65, 25];   // screen glass left edge 40 mm from the panel edge
+// Turns the board about the screen center. 180 = USB port on the right, by
+// the switches (the firmware's SCREEN_FLIP turns the picture to match)
+esp32_rotation = 180; // [0, 180]
 
 /* [Encoder placement] */
-// Turns each encoder about its shaft, to choose which way its pins and board face
-encoder_rotation = 0; // [0, 90, 180, 270]
+// Turns each encoder about its shaft. 270 = board upright, long edge facing
+// left, with the narrow side (7.9 mm from the shaft) towards the left
+left_encoder_rotation = 270; // [0, 90, 180, 270]
+// 270 gives the most room for the USB plug to its left
+right_encoder_rotation = 270; // [0, 90, 180, 270]
 
 /* [Switch placement] */
 // 90 = levers throw along the panel's Y (up/down); 0 = along X
@@ -96,10 +103,8 @@ translate([0, 0, board_gap])
     esp32();
 
 // Fit check only: encoders (with knobs) in the two knob holes
-for (h = [panel_holes[0], panel_holes[1]])
-    encoder_placement(h)
-    fit_check()
-    ky040();
+encoder_placement(panel_holes[0], left_encoder_rotation) fit_check() ky040();
+encoder_placement(panel_holes[1], right_encoder_rotation) fit_check() ky040();
 
 // Fit check only: power switch (SPST) and mode switch (SPDT)
 switch_placement(panel_holes[2]) fit_check() mts102(switch_lever_angle);
@@ -130,11 +135,12 @@ module window() {
 
 // Moves its children from board coordinates to panel coordinates: the board
 // flipped screen-side down, screen face centered on esp32_screen_position
-// and resting on the back of the panel.
+// and resting on the back of the panel, turned by esp32_rotation.
 // Anything tied to the board goes through this, e.g. later:
 //   esp32_placement() for (h = esp32_mounting_holes) translate([h.x, h.y]) standoff();
 module esp32_placement() {
     translate([esp32_screen_position.x, esp32_screen_position.y, panel_size.z])
+    rotate([0, 0, esp32_rotation])
     rotate([180, 0, 0])
     translate(-esp32_screen_face_center)
     children();
@@ -142,11 +148,11 @@ module esp32_placement() {
 
 // Moves its children from encoder coordinates to panel coordinates: the
 // shaft through the hole at hole = [x, y, ...] pointing out of the front,
-// with the encoder body against the back of the panel.
-module encoder_placement(hole) {
+// with the encoder body against the back of the panel, turned by rotation.
+module encoder_placement(hole, rotation = 0) {
     translate([hole.x, hole.y, panel_size.z])
     rotate([180, 0, 0])
-    rotate([0, 0, encoder_rotation])
+    rotate([0, 0, rotation])
     children();
 }
 
