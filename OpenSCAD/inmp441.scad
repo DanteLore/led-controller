@@ -1,10 +1,10 @@
-// INMP441 I2S MEMS microphone breakout (round 14 mm board, pins labelled
+// INMP441 I2S MEMS microphone breakout (round board, pins labelled
 // L/R, WS, SCK / SD, VDD, GND): a model for checking fit, not for printing.
 //
 // Load with:  include <inmp441.scad>
 // This file must never draw anything at the top level.
 //
-// Only the 14 mm diameter comes from the seller's drawing. The header
+// Only the board diameter comes from the seller's drawing. The header
 // layout, the mic chip and the edge notches are estimated from photos.
 //
 // Mic coordinates: origin at the center of the PCB's front face (the

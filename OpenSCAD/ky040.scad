@@ -4,10 +4,9 @@
 // Load with:  include <ky040.scad>
 // This file must never draw anything at the top level.
 //
-// Sizes come from the seller's drawing (board 25 x 19, 28 mm from the bottom
-// of the board to the shaft tip, 12.5 mm of plain shaft, knob 15 x 17) and
-// from photos against a ruler. Expect +/- 0.5 mm: check the thread and shaft
-// with calipers before relying on them for a tight fit.
+// Sizes come from the seller's drawing and from photos against a ruler.
+// Expect +/- 0.5 mm: check the thread and shaft with calipers before relying
+// on them for a tight fit.
 //
 // Encoder coordinates: origin on the shaft axis, at the top face of the
 // encoder body (the face that sits against the back of the panel when the
@@ -42,7 +41,7 @@ ky040_shaft_length = 12.5;         // plain shaft above the thread
 ky040_pins = 5;
 ky040_pin_row = [2.5, 7.5 - 2 * 2.54];   // pin 1 position, board coordinates; row runs along +Y
 
-// Knob: 15 dia x 17 tall, pushed on until the shaft tip is this far below its top
+// Knob
 ky040_knob_diameter = 15;
 ky040_knob_height = 17;
 ky040_knob_top_above_shaft = 2;

@@ -7,9 +7,7 @@
 // Load with:  include <mini_toggle.scad>
 // This file must never draw anything at the top level.
 //
-// Sizes come from the sellers' drawings: body 13 x 7.8 mm, M6 thread,
-// 6 mm mounting hole, 20 mm from body top to lever tip (MTS-102),
-// 9 + 10 mm (MTS-103), pins 0.8 x 1.9 x 3.6 mm at 4.5 mm pitch.
+// Sizes come from the sellers' drawings.
 //
 // Switch coordinates: origin on the bushing axis, at the top face of the
 // body. The bushing and lever point up (+Z), the body and pins are below.
@@ -17,7 +15,7 @@
 // Colours honour $alpha.
 
 mini_toggle_body_size = [13, 7.8];
-mini_toggle_thread_diameter = 6;     // M6
+mini_toggle_thread_diameter = 6;
 mini_toggle_thread_length = 9;       // body top to the top of the bushing
 mini_toggle_pin_size = [0.8, 1.9, 3.6];
 mini_toggle_pin_pitch = 4.5;
