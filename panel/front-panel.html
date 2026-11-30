@@ -5,10 +5,10 @@
 <title>DANTELORE front panel</title>
 <!--
   Front panel artwork, drawn 1:1 in millimetres.
-  Regenerate the PDF from the repo root:
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --no-pdf-header-footer \
-      --print-to-pdf=panel/front-panel.pdf "file://$PWD/panel/front-panel.html"
-  Change the sizes in the P object below; everything else follows.
+  The panel size, window and hole positions come from the OpenSCAD model
+  (cad-dims.js, made by tools/make_panel.sh, which also renders the PDF).
+  Move parts in OpenSCAD/face_plate.scad, not here. The look (frame, dials,
+  labels, logo) is set in the P object below.
 -->
 <style>
   @font-face { font-family: Logo;  src: local("Futura-CondensedExtraBold"); }
@@ -23,23 +23,22 @@
 <body>
 <svg id="art" viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg"></svg>
 <svg id="drill" viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="cad-dims.js"></script>
 <script>
-// All sizes in mm. Origin is the panel's top-left corner. Positions measured from the parts, 2026-11-20.
+// All sizes in mm. Origin is the panel's top-left corner, x right, y down (as seen from the front).
 const P = {
-  w: 160, h: 50,            // finished panel (trim) size
+  w: CAD.panel.w, h: CAD.panel.h,   // finished panel (trim) size
   bleed: 3,                 // background runs this far past the trim
-  cy: 25,                   // knobs and screen sit on this line
-  screen: { x0: 45, x1: 95, h: 25, r: 0.8 },         // visible area = cutout: 27 mm from each knob centre
-  bezel: 2.5,               // printed surround outside the cutout
-  knobHole: 6, toggleHole: 6, micHole: 3,
+  screen: CAD.window,       // the window as it opens on the front face: centre x, y; w, h; corner r
+  bezel: 2.5,               // printed surround outside the window
   dial: { tick: [9.0, 9.8, 10.5], ticks: 30 },   // endless encoders: full ring; knob caps up to ~16 mm across
   nut: 4.8,                 // printed ring round each toggle: clears its nut
-  knobs:   [ { x: 18,  name: 'BRIGHTNESS', push: 'PUSH ◂ PREV', pushDx: 5 },
-             { x: 122, name: 'SPEED',      push: 'PUSH NEXT ▸' } ],
-  toggles: [ { x: 139, y: 14.5, up: 'ON',      down: 'OFF' },              // power on top
-             { x: 139, y: 35.5, up: 'CONNECT', mid: 'PLAY', down: 'EDIT' } ],   // mode below
-  mic: { x: 9, y: 39.5 },   // bottom-left corner, under the left dial
-  stripes: { inset: 2, pitch: 1.2, width: 0.8, radius: 5, gap: 30, side: [13.5, 36.5],   // sides break for the dial and switch labels
+  knobs:   [ { ...CAD.knobs[0], name: 'BRIGHTNESS', push: 'PUSH ◂ PREV' },
+             { ...CAD.knobs[1], name: 'SPEED',      push: 'PUSH NEXT ▸', pushDx: -3 } ],   // clear of PLAY
+  toggles: [ { ...CAD.toggles[0], up: 'ON',      down: 'OFF' },                  // power on top
+             { ...CAD.toggles[1], up: 'CONNECT', mid: 'PLAY', down: 'EDIT' } ],   // mode below
+  mic: CAD.mic,             // bottom left, under the left dial
+  stripes: { inset: 2, pitch: 1.2, width: 0.8, radius: 5, gap: 30,
              colours: ['#9C3D1C', '#D9701E', '#E6AE34'] },   // outer to inner: rust, orange, mustard
   logo: { text: 'DANTELORE', size: 6.2, x: 9.4, baseline: 6.9, gap: [8.6, 44.6] },   // sits in a break in the top border
   url: 'dantelore.com',
@@ -58,15 +57,12 @@ const label = (g, x, y, s, size = 1.8, extra = {}) =>
   el(g, 'text', { x, y, 'font-family': 'Label', 'font-size': size, fill: C.ink,
                   'text-anchor': 'middle', 'letter-spacing': size * 0.16, ...extra }, s);
 
-// One stripe of the frame: a rounded rectangle broken for the logo (top), the URL (bottom), the left dial and the switch labels (sides).
+// One stripe of the frame: a rounded rectangle broken for the logo (top) and the URL (bottom).
 function stripePath(i) {
   const s = P.stripes, d = s.inset + i * s.pitch, r = s.radius - i * s.pitch;
   const L = d, R = P.w - d, T = d, B = P.h - d, gl = P.w / 2 - s.gap / 2, gr = P.w / 2 + s.gap / 2;
-  const [s0, s1] = s.side;
-  return `M ${L} ${s0} V ${T + r} A ${r} ${r} 0 0 1 ${L + r} ${T} H ${P.logo.gap[0]}
-          M ${P.logo.gap[1]} ${T} H ${R - r} A ${r} ${r} 0 0 1 ${R} ${T + r} V ${s0}
-          M ${R} ${s1} V ${B - r} A ${r} ${r} 0 0 1 ${R - r} ${B} H ${gr}
-          M ${gl} ${B} H ${L + r} A ${r} ${r} 0 0 1 ${L} ${B - r} V ${s1}`;
+  return `M ${P.logo.gap[1]} ${T} H ${R - r} A ${r} ${r} 0 0 1 ${R} ${T + r} V ${B - r} A ${r} ${r} 0 0 1 ${R - r} ${B} H ${gr}
+          M ${gl} ${B} H ${L + r} A ${r} ${r} 0 0 1 ${L} ${B - r} V ${T + r} A ${r} ${r} 0 0 1 ${L + r} ${T} H ${P.logo.gap[0]}`;
 }
 
 function crop(g) {
@@ -131,16 +127,16 @@ function drawArt() {
                   'text-anchor': 'middle', 'letter-spacing': 0.25 }, P.url);
 
   // screen: printed bezel, then the dark window that gets cut out
-  const s = P.screen, b = P.bezel, sw = s.x1 - s.x0, top = P.cy - s.h / 2;
-  el(g, 'rect', { x: s.x0 - b, y: top - b, width: sw + 2 * b, height: s.h + 2 * b, rx: 2.2, fill: C.ink });
-  el(g, 'rect', { x: s.x0 - b + 0.8, y: top - b + 0.8, width: sw + 2 * b - 1.6, height: s.h + 2 * b - 1.6, rx: 1.6,
+  const s = P.screen, b = P.bezel, x0 = s.x - s.w / 2, top = s.y - s.h / 2;
+  el(g, 'rect', { x: x0 - b, y: top - b, width: s.w + 2 * b, height: s.h + 2 * b, rx: s.r + b, fill: C.ink });
+  el(g, 'rect', { x: x0 - b + 0.8, y: top - b + 0.8, width: s.w + 2 * b - 1.6, height: s.h + 2 * b - 1.6, rx: s.r + b - 0.8,
                   fill: 'none', stroke: P.stripes.colours[2], 'stroke-width': 0.25 });
-  el(g, 'rect', { x: s.x0, y: top, width: sw, height: s.h, rx: s.r, fill: 'url(#glass)' });
+  el(g, 'rect', { x: x0, y: top, width: s.w, height: s.h, rx: s.r, fill: 'url(#glass)' });
 
   // knobs: a vintage dial scale round each, with the hole in the middle
   const D = P.dial;
   for (const kn of P.knobs) {
-    const x = kn.x, y = P.cy;
+    const x = kn.x, y = kn.y;
     label(g, x, y - 12.9, kn.name, 1.9, { 'font-family': 'LabelBold' });
     for (let i = 0; i < D.ticks; i++) {   // ticks all the way round: the encoders have no end stops
       const a = (270 + 360 * i / D.ticks) * Math.PI / 180, major = i % 5 === 0;
@@ -149,26 +145,26 @@ function drawArt() {
                       stroke: C.ink, 'stroke-width': major ? 0.4 : 0.22, 'stroke-linecap': 'round' });
     }
     label(g, x + (kn.pushDx || 0), y + 15.2, kn.push, 1.5, { fill: C.soft });
-    hole(g, x, y, P.knobHole);
+    hole(g, x, y, kn.d);
   }
 
-  // toggles: a ring that clears the nut, and the positions beside it
+  // toggles: a ring that clears the nut, the end positions above and below it (the
+  // levers throw up and down), and the middle one, where there is one, to the left
+  const tsize = 1.6, cap = tsize * 0.7, gap = 0.8;
   for (const t of P.toggles) {
-    const x = t.x, y = t.y, lx = x + P.nut + 1.3, side = { 'text-anchor': 'start' };
+    const x = t.x, y = t.y;
     el(g, 'circle', { cx: x, cy: y, r: P.nut, fill: 'none', stroke: C.ink, 'stroke-width': 0.3 });
-    for (const dy of [-1, 1])   // little arrowheads pointing to each end
-      el(g, 'path', { d: `M ${x - 0.7} ${y + dy * 5.3} L ${x + 0.7} ${y + dy * 5.3} L ${x} ${y + dy * 6.0} Z`, fill: C.ink });
-    // positions read top to bottom beside the nut, each with a tick pointing in
-    const rows = t.mid ? [[t.up, -3.6], [t.mid, 0], [t.down, 3.6]] : [[t.up, -2.4], [t.down, 2.4]];
-    for (const [s, dy] of rows) {
-      el(g, 'line', { x1: x + P.nut + 0.3, y1: y + dy, x2: lx - 0.4, y2: y + dy, stroke: C.ink, 'stroke-width': 0.25 });
-      label(g, lx, y + dy + 0.65, s, 1.8, side);
+    label(g, x, y - P.nut - gap, t.up, tsize);
+    label(g, x, y + P.nut + gap + cap, t.down, tsize);
+    if (t.mid) {
+      el(g, 'line', { x1: x - P.nut - 0.3, y1: y, x2: x - P.nut - 1.2, y2: y, stroke: C.ink, 'stroke-width': 0.25 });
+      label(g, x - P.nut - 1.6, y + cap / 2, t.mid, tsize, { 'text-anchor': 'end' });
     }
-    hole(g, x, y, P.toggleHole);
+    hole(g, x, y, t.d);
   }
 
   // microphone port
-  hole(g, P.mic.x, P.mic.y, P.micHole);
+  hole(g, P.mic.x, P.mic.y, P.mic.d);
   micIcon(g, P.mic.x + 3.4, P.mic.y + 0.2);
 
   crop(g);
@@ -176,7 +172,7 @@ function drawArt() {
   el(svg, 'text', { x: ox, y: oy + P.h + 22, 'font-family': 'Label', 'font-size': 2.6, fill: '#000' },
      `Print at 100% / actual size. Trim on the crop marks: panel ${P.w} × ${P.h} mm.`);
   el(svg, 'text', { x: ox, y: oy + P.h + 26.5, 'font-family': 'Label', 'font-size': 2.6, fill: '#000' },
-     'Dark areas are cut out after laminating.');
+     'Dark areas are cut out after laminating. Positions are from the CAD model (OpenSCAD/face_plate.scad).');
 }
 
 // ---------- page 2: drilling template for the aluminium ----------
@@ -189,24 +185,23 @@ function drawDrill() {
 
   el(svg, 'text', { x: ox, y: oy - 22, 'font-family': 'LabelBold', 'font-size': 4.5, fill: '#000' }, 'Drilling template');
   el(svg, 'text', { x: ox, y: oy - 16, 'font-family': 'Label', 'font-size': 2.6, fill: '#000' },
-     'Tape to the aluminium, centre-punch the crosses, drill, then cut the window. Same positions as the artwork.');
+     'Hole and window positions from the CAD model, the same as the artwork. Tape to a blank panel, centre-punch the crosses, drill, then cut the window.');
 
   el(g, 'rect', { x: 0, y: 0, width: P.w, height: P.h, ...line });
-  const s = P.screen, top = P.cy - s.h / 2;
-  el(g, 'rect', { x: s.x0, y: top, width: s.x1 - s.x0, height: s.h, rx: s.r, ...line, 'stroke-dasharray': '1 0.6' });
-  dim(`window ${s.x1 - s.x0} × ${s.h}`, (s.x0 + s.x1) / 2, top + s.h - 2);
-  dim(`x ${s.x0}`, s.x0 + 1, top + 3, 'start');
-  dim(`x ${s.x1}`, s.x1 - 1, top + 3, 'end');
+  const s = P.screen, x0 = s.x - s.w / 2, x1 = s.x + s.w / 2, top = s.y - s.h / 2;
+  el(g, 'rect', { x: x0, y: top, width: s.w, height: s.h, rx: s.r, ...line, 'stroke-dasharray': '1 0.6' });
+  dim(`window ${s.w} × ${s.h}`, s.x, top + s.h - 2);
+  dim(`x ${x0}`, x0 + 1, top + 3, 'start');
+  dim(`x ${x1}`, x1 - 1, top + 3, 'end');
 
-  const pts = [...P.knobs.map(k => ({ x: k.x, y: P.cy, d: P.knobHole })), ...P.toggles.map(t => ({ x: t.x, y: t.y, d: P.toggleHole, tog: true })),
-               { x: P.mic.x, y: P.mic.y, d: P.micHole, mic: true }];
+  const pts = [...P.knobs, ...P.toggles.map(t => ({ ...t, tog: true })), { ...P.mic, mic: true }];
   for (const p of pts) {
     const c = p.d / 2 + 2;
     el(g, 'circle', { cx: p.x, cy: p.y, r: p.d / 2, ...line });
     el(g, 'line', { x1: p.x - c, y1: p.y, x2: p.x + c, y2: p.y, ...line, 'stroke-width': 0.15 });
     el(g, 'line', { x1: p.x, y1: p.y - c, x2: p.x, y2: p.y + c, ...line, 'stroke-width': 0.15 });
     if (p.mic) dim(`mic Ø${p.d}: x ${p.x}, y ${p.y}`, p.x + 4, p.y + 0.7, 'start');
-    else if (p.tog) dim(`Ø${p.d}  x ${p.x}, y ${p.y}`, p.x, p.y < P.cy ? p.y - 6.5 : p.y + 7.5);
+    else if (p.tog) dim(`Ø${p.d}  x ${p.x}, y ${p.y}`, p.x, p.y < P.h / 2 ? p.y - 6.5 : p.y + 7.5);
     else { dim(`Ø${p.d}`, p.x, p.y + 7.5); dim(`x ${p.x}`, p.x, p.y - 6.5); }
   }
   // dimension lines
@@ -215,11 +210,12 @@ function drawDrill() {
   dim(`${P.w} mm`, P.w / 2, y0 - 1, 'middle', 2.4);
   el(g, 'line', { x1: P.w + 6, y1: 0, x2: P.w + 6, y2: P.h, ...line, 'stroke-width': 0.15 });
   el(g, 'text', { x: P.w + 8.5, y: P.h / 2, 'font-family': 'Label', 'font-size': 2.4, fill: '#000' }, `${P.h} mm`);
-  el(g, 'line', { x1: -6, y1: 0, x2: -6, y2: P.cy, ...line, 'stroke-width': 0.15 });
-  el(g, 'text', { x: -7.5, y: P.cy / 2, 'font-family': 'Label', 'font-size': 2.4, fill: '#000', 'text-anchor': 'end' }, `${P.cy}`);
-  el(g, 'line', { x1: -10, y1: P.cy, x2: P.w + 10, y2: P.cy, stroke: '#000', 'stroke-width': 0.1, 'stroke-dasharray': '2 1' });
+  const cy = P.knobs[0].y;
+  el(g, 'line', { x1: -6, y1: 0, x2: -6, y2: cy, ...line, 'stroke-width': 0.15 });
+  el(g, 'text', { x: -7.5, y: cy / 2, 'font-family': 'Label', 'font-size': 2.4, fill: '#000', 'text-anchor': 'end' }, `${cy}`);
+  el(g, 'line', { x1: -10, y1: cy, x2: P.w + 10, y2: cy, stroke: '#000', 'stroke-width': 0.1, 'stroke-dasharray': '2 1' });
   el(svg, 'text', { x: ox, y: oy + P.h + 14, 'font-family': 'Label', 'font-size': 2.6, fill: '#000' },
-     `Knobs and window are centred ${P.cy} mm down from the top edge; x is from the left edge, y from the top.`);
+     `Knobs are centred ${cy} mm down from the top edge, the window ${s.y} mm; x is from the left edge, y from the top.`);
   scaleBar(svg, ox, oy + P.h + 22);
 }
 
