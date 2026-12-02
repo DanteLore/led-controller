@@ -96,6 +96,17 @@
       "colour": { "palette": ["#FF3A00", "#FF940C", "#FFE0A0"], "source": "heat" }
     },
     {
+      "name": "Beat rainbowfire",
+      "glow": {
+        "a": { "shape": "noise", "period": [0.15, 0.3], "scatter": 1 },
+        "b": { "shape": "decay", "clock": "beat", "period": 1 },
+        "balance": 0.5,
+        "power": 1.5,
+        "floor": 0.3
+      },
+      "colour": { "palette": ["#FF4400", "#FFA040", "#FFE0A0"], "source": "heat", "rotate": 45 }
+    },
+    {
       "name": "Pattern",
       "glow": { "a": { "shape": "sine", "period": 4 } },
       "colour": {

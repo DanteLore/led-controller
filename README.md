@@ -95,6 +95,7 @@ Modes are patches (see **Patches** below), edited from a phone or laptop. The pr
 | Beat pulse | Whole strip hits on every beat and fades, a new colour each beat (4-colour cycle) |
 | Beat chase | A pulse runs along the strip once per beat, colours drifting over 16 beats |
 | Beat embers | Embers, with every beat flaring them brighter: orange to yellow in a quiet room, burning white hot on the beat |
+| Beat rainbowfire | Rainbow fire with the beat: flickers red to orange in a quiet room and flares white hot on every beat, the whole flame turning round the rainbow every 45s |
 | Pattern | Ten distinct hues stepping along the strip every 0.5s while the whole strip eases in and out over 4s |
 
 - **Brightness** is perceptual 0–100% (default 50%, roughly 22% PWM), shared by all patches. It, each patch's speed and the patch playing are saved to flash 3s after the last change, so they come back after a power cut (a web draft isn't remembered). Speeds are kept by patch name, so they follow a patch when the library is reordered
