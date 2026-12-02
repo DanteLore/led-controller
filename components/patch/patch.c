@@ -117,6 +117,27 @@ static rgb16_t palette_colour(const patch_t *p, float pos)
     };
 }
 
+// A colour with its hue turned part of the way round the wheel (turn 0–1),
+// keeping its saturation and value
+static rgb16_t hue_turned(rgb16_t c, float turn)
+{
+    float r = c.r / 65535.0f, g = c.g / 65535.0f, b = c.b / 65535.0f;
+    float max = fmaxf(r, fmaxf(g, b)), d = max - fminf(r, fminf(g, b));
+    if (d <= 0) return c;
+    float h = max == r ? (g - b) / d : max == g ? 2 + (b - r) / d : 4 + (r - g) / d;   // in sixths of the wheel
+    h += turn * 6;
+    h -= 6 * floorf(h / 6);
+    int sixth = (int)h;
+    if (sixth > 5) sixth = 5;
+    float x = d * (1 - fabsf(h - 2 * floorf(h / 2) - 1)), m = max - d;
+    float out[6][3] = { { d, x, 0 }, { x, d, 0 }, { 0, d, x }, { 0, x, d }, { x, 0, d }, { d, 0, x } };
+    return (rgb16_t){
+        (uint16_t)((out[sixth][0] + m) * 65535 + 0.5f),
+        (uint16_t)((out[sixth][1] + m) * 65535 + 0.5f),
+        (uint16_t)((out[sixth][2] + m) * 65535 + 0.5f),
+    };
+}
+
 // A glow oscillator: on the beat clock, it pulses only as hard as the music hits
 static float glow_value(const patch_osc_t *o, int slot, int led, int count, uint32_t ms, uint32_t beat_milli, float energy)
 {
@@ -173,6 +194,19 @@ static rgb16_t scaled(rgb16_t c, float level)
 
 static void render_patch(const patch_t *p, uint32_t ms, uint32_t beat_milli, float energy, rgb16_t *frame, int count)
 {
+    // A turning palette: a copy of the patch with every colour's hue moved on
+    patch_t turned;
+    if (p->rotate_ms) {
+        turned = *p;
+        float turn = (float)(ms % p->rotate_ms) / p->rotate_ms;
+        for (int i = 0; i < p->palette_count; i++) {
+            turned.palette[i] = hue_turned(p->palette[i], turn);
+            turned.palette_linear[i][0] = powf(turned.palette[i].r / 65535.0f, PATCH_GAMMA);
+            turned.palette_linear[i][1] = powf(turned.palette[i].g / 65535.0f, PATCH_GAMMA);
+            turned.palette_linear[i][2] = powf(turned.palette[i].b / 65535.0f, PATCH_GAMMA);
+        }
+        p = &turned;
+    }
     for (int led = 0; led < count; led++) {
         glow_t g = glow_at(p, led, count, ms, beat_milli, energy);
         float pos = p->colour_by_osc ? osc_value(&p->c, 2, led, count, ms, beat_milli)

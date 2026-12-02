@@ -71,6 +71,7 @@ typedef struct {
     patch_osc_t c;
     bool steps;               // hard steps between colours, not smooth blends
     bool wrap;                // last colour blends back round to the first
+    uint32_t rotate_ms;       // 0 = still, or the palette's hues turn once round the wheel in this time
     int palette_count;
     rgb16_t palette[PATCH_PALETTE_MAX];
     float palette_linear[PATCH_PALETTE_MAX][3];

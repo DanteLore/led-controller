@@ -109,6 +109,21 @@ function palette_colour(p, pos) {
     ];
 }
 
+// See hue_turned() in patch.c
+function hue_turned(c, turn) {
+    const r = c[0] / 65535, g = c[1] / 65535, b = c[2] / 65535;
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    if (d <= 0) return c;
+    let h = max === r ? (g - b) / d : max === g ? 2 + (b - r) / d : 4 + (r - g) / d;
+    h += turn * 6;
+    h -= 6 * Math.floor(h / 6);
+    let sixth = Math.floor(h);
+    if (sixth > 5) sixth = 5;
+    const x = d * (1 - Math.abs(h - 2 * Math.floor(h / 2) - 1)), m = max - d;
+    const out = [[d, x, 0], [x, d, 0], [0, d, x], [0, x, d], [x, 0, d], [d, 0, x]][sixth];
+    return out.map(v => Math.floor((v + m) * 65535 + 0.5));
+}
+
 function glow_value(o, slot, led, count, ms, beat_milli, energy) {
     const v = osc_value(o, slot, led, count, ms, beat_milli);
     return o.beat ? v * energy : v;
@@ -146,6 +161,11 @@ function scaled(c, level) {
 }
 
 function render_patch(p, ms, beat_milli, energy, frame, count) {
+    if (p.rotate_ms) {   // see patch.c
+        const turn = (ms % p.rotate_ms) / p.rotate_ms;
+        const palette = p.palette.map(c => hue_turned(c, turn));
+        p = { ...p, palette, palette_linear: palette.map(c => c.map(v => Math.pow(v / 65535, PATCH_GAMMA))) };
+    }
     for (let led = 0; led < count; led++) {
         const g = glow_at(p, led, count, ms, beat_milli, energy);
         const pos = p.colour_by_osc ? osc_value(p.c, 2, led, count, ms, beat_milli)
@@ -288,6 +308,7 @@ function read_colour(r, colour, p) {
     p.palette_linear = p.palette.map(c => c.map(v => Math.pow(v / 65535, PATCH_GAMMA)));
     p.steps = choice(r, colour, 'blend', ['smooth', 'steps'], 0) === 1;
     p.wrap = flag(r, colour, 'wrap');
+    if (has(colour, 'rotate')) p.rotate_ms = seconds_to_ms(r, colour.rotate, 'rotate');
     const source = choice(r, colour, 'source', ['glow', 'osc', 'heat'], 0);
     p.colour_by_osc = source === 1;
     p.colour_by_heat = source === 2;
@@ -340,7 +361,7 @@ function read_playlist(r, list, patches, p) {
 
 function read_patch(r, obj, patches) {
     const p = { has_glow: false, has_b: false, multiply: false, colour_by_osc: false, colour_by_heat: false,
-                steps: false, wrap: false, palette_count: 0, playlist_count: 0 };
+                steps: false, wrap: false, rotate_ms: 0, palette_count: 0, playlist_count: 0 };
     const name = has(obj, 'name') ? obj.name : undefined;
     if (typeof name !== 'string' || !name.length || utf8_length(name) > PATCH_NAME_MAX)
         r.fail('needs a name of 1 to ' + PATCH_NAME_MAX + ' characters');

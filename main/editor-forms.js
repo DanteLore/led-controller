@@ -141,6 +141,8 @@ function colourEditor(p) {
     box.append(el('div', { className: 'field' }, el('span'),
       checkbox('Wrap: last colour blends back to the first', !!c.wrap, on => { store(c, 'wrap', on, false); changed(false); })));
   }
+  box.append(field('Turn hues every', slider(c, 'rotate', 0, 0, 120, 1),
+    'seconds for the whole palette to go once round the colour wheel; 0 = still'));
   box.append(field('Picked by', dropdown(c, 'source', 'glow',
     [['glow', 'Brightness: dim LEDs get the first colour'], ['heat', 'Heat: the beat lifts it up the palette'], ['osc', 'Its own oscillator']], true)));
   if (c.source === 'osc') {

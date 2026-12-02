@@ -183,6 +183,8 @@ static void read_colour(reader_t *r, const cJSON *colour, patch_t *p)
     }
     p->steps = choice(r, colour, "blend", BLENDS, 2, 0) == 1;
     p->wrap = flag(r, colour, "wrap");
+    const cJSON *rotate = cJSON_GetObjectItemCaseSensitive(colour, "rotate");
+    if (rotate) p->rotate_ms = seconds_to_ms(r, rotate, "rotate");
     int source = choice(r, colour, "source", SOURCES, 3, 0);
     p->colour_by_osc = source == 1;
     p->colour_by_heat = source == 2;
