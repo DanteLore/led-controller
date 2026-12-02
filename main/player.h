@@ -1,8 +1,9 @@
 #pragma once
 
-// What's playing: the mode (a library patch, then the hardware tests), the
-// web editor's draft when there is one, brightness, each mode's speed, and the
-// effect clock. Runs on the LED task only.
+// What's playing: the mode (a library patch), the web editor's draft when
+// there is one, brightness, each patch's speed, and the effect clock.
+// Brightness, the speeds and the patch playing are saved to NVS a few seconds
+// after they change, so they survive a power cut. Runs on the LED task only.
 
 #include "beat.h"
 #include "patch.h"

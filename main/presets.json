@@ -3,14 +3,6 @@
   "default": "Beat embers",
   "patches": [
     {
-      "name": "Demo",
-      "playlist": [
-        { "patch": "Rainbow", "secs": 30, "speed": [0.5, 10] },
-        { "patch": "Pulse",   "secs": 30 },
-        { "patch": "Whites",  "secs": 30 }
-      ]
-    },
-    {
       "name": "Rainbow",
       "colour": {
         "palette": ["#FF0000", "#00FF00", "#0000FF"],
@@ -18,11 +10,6 @@
         "source": "osc",
         "osc": { "shape": "saw", "period": 5, "spread": 1 }
       }
-    },
-    {
-      "name": "Pulse",
-      "glow": { "a": { "shape": "sine", "period": 6, "phase": 0.5 } },
-      "colour": { "palette": ["#FF8228"] }
     },
     {
       "name": "Embers",
@@ -107,18 +94,6 @@
         "floor": 0.12
       },
       "colour": { "palette": ["#FF3A00", "#FF940C", "#FFE0A0"], "source": "heat" }
-    },
-    {
-      "name": "Warm",
-      "colour": { "palette": ["#FF8228"] }
-    },
-    {
-      "name": "Whites",
-      "colour": {
-        "palette": ["#FF8228", "#AAC8FF"],
-        "source": "osc",
-        "osc": { "shape": "sine", "period": 30 }
-      }
     },
     {
       "name": "Pattern",

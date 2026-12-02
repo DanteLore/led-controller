@@ -141,7 +141,7 @@ This is the default `BOARD` in `flash.sh`. It turns off `CONFIG_LED_CONTROLLER_L
 
 - WS2811-compatible single-wire protocol; each chip takes the first 24 bits and passes the rest on, so there is no fixed addressing and a cut strip works from whichever end receives data.
 - On 24V strips each chip usually drives a group of 6 LEDs. `LED_COUNT` in `board.h` is the number of **chips**, not LEDs.
-- Colour order varies by strip maker. Use the RGB TEST mode: the strip should show red, green, blue thirds in that order. If not, change `LED_ORDER`.
+- Colour order varies by strip maker. To check it, play a one-colour patch of pure red (`#FF0000`) from the editor, then green and blue: if the strip shows the wrong colour, change `LED_ORDER`.
 - Data flows in the direction of the arrows printed on the strip — connect to the end the arrows point away from.
 - Solder to the three pads at a cut line (24V, DIN, GND). A segment cut off-line may be dead; leave it out of `LED_COUNT`.
 

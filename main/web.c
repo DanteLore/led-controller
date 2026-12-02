@@ -1,7 +1,6 @@
 #include "web.h"
 #include "library.h"
 #include "control.h"
-#include "test_patterns.h"
 #include "wifi.h"
 #include "mic.h"
 #include "cJSON.h"
@@ -190,8 +189,6 @@ static void add_modes(cJSON *root)
     for (int i = 0; i < set->count; i++)
         cJSON_AddItemToArray(modes, cJSON_CreateString(set->patches[i].name));
     library_unlock();
-    for (int t = 0; t < TEST_COUNT; t++)
-        cJSON_AddItemToArray(modes, cJSON_CreateString(test_pattern_name(t)));
 }
 
 static void add_beat(cJSON *root, const beat_state_t *beat)

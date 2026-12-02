@@ -28,7 +28,6 @@ led-controller/
 │   ├── web.c/h          ← patch editor page and its JSON API
 │   ├── editor.html/.css ← the editor page; editor.js (state, cards, actions),
 │   │                      editor-forms.js (patch forms), editor-preview.js (strip preview)
-│   ├── test_patterns.c/h ← RGB TEST and DIM TEST, kept in C
 │   └── Kconfig.projbuild ← LED_CONTROLLER_LCD option
 ├── components/
 │   ├── led_strip/       ← RMT-driven WS2811-protocol driver
@@ -81,35 +80,24 @@ See HARDWARE.md for full details.
 
 Developing on an HW-463C ESP32 DevKit V1 with a 10-LED test strip (2026-11-18). Direct 3.3V data (D13 → 330Ω → DIN) works: RGB TEST shows red, green, blue thirds, and everything runs at a steady 200fps. With the 74AHCT125 in circuit the first pixel flickered and the rest froze, so the shifter has been left out for now; direct 3.3V is the working setup. The KY-040 encoder is connected (CLK D33, DT D27, SW D14, + 3V3). `LED_ORDER` (BRG) is confirmed correct on this strip. The diymore LCD board is waiting on a replacement screen; the `lcd` build compiles but hasn't run on hardware.
 
-- **Left knob:** brightness; press for the previous patch. **Right knob:** speed; press for the next patch. Patches come in library order, then RGB TEST and DIM TEST, and each starts from its beginning. The library's `"default"` picks the first.
+- **Left knob:** brightness; press for the previous patch. **Right knob:** speed; press for the next patch. Patches come in library order, and each starts from its beginning. At power-on it goes back to the last patch played.
 - **Mode switch:** **Setup** (A) shows the address as a QR code, or while the setup hotspot is up a WiFi QR code that joins it. **Play** (middle) is the normal screen. **Edit** (B) is a placeholder for editing patches on the device (text only, no QR code, so it can't be mistaken for Setup). The strip keeps playing in all three
 
 Modes are patches (see **Patches** below), edited from a phone or laptop. The presets:
 
 | Patch | What it does |
 |---|---|
-| Demo | Playlist: Rainbow speeding up from 0.5x to 10x, then Pulse, then Whites, 30s each. Step changes are logged |
 | Rainbow | Scrolling rainbow, one cycle per 5s at 1x |
-| Pulse | Warm white easing full → dark → full, 6s at 1x |
 | Embers | Each LED glows and fades on its own, deep orange when dim to gold when bright |
 | Candle | Fast flicker over a slow sway, orange to yellow (new, not yet seen on the strip) |
 | Rainbow fire | Candle's flicker, with the whole flame turning slowly round the rainbow (once every 45s) |
 | Ocean | Blues and teals with waves travelling both ways (new, not yet seen on the strip) |
-| Warm | Steady warm white |
-| Whites | Whole strip easing warm white → cool white → warm over 30s |
 | Beat pulse | Whole strip hits on every beat and fades, a new colour each beat (4-colour cycle) |
 | Beat chase | A pulse runs along the strip once per beat, colours drifting over 16 beats |
 | Beat embers | Embers, with every beat flaring them brighter: orange to yellow in a quiet room, burning white hot on the beat |
 | Pattern | Ten distinct hues stepping along the strip every 0.5s while the whole strip eases in and out over 4s |
 
-Always after the patches, in C:
-
-| Mode | What it does |
-|---|---|
-| RGB TEST | Red, green, blue thirds from the input end, to check `LED_ORDER` |
-| DIM TEST | Full white at full scale (ignores brightness): 5s static gradient, then 10s fade out and 10s fade in. Each phase is logged |
-
-- **Brightness** is perceptual 0–100% (default 50%, roughly 22% PWM), shared by all modes
+- **Brightness** is perceptual 0–100% (default 50%, roughly 22% PWM), shared by all patches. It, each patch's speed and the patch playing are saved to flash 3s after the last change, so they come back after a power cut (a web draft isn't remembered). Speeds are kept by patch name, so they follow a patch when the library is reordered
 - **Speed** is per mode, so each mode remembers its own. Knob steps are logarithmic: every 5 clicks doubles or halves it, from 1/8x to 8x, so each click feels the same size at any speed. Changing speed changes the rate of motion without the effect jumping, because effect time is accumulated as real time × speed
 - Serial log on every change plus a heartbeat every 5s with mode, brightness, speed and measured frame rate
 - **Splash:** at power-on the LCD shows the DANTELORE logo from the front panel for 6s; the strip starts playing straight away. The image is `main/splash.rgb565`, made from `panel/splash.html` by `tools/make_splash.sh` (Chrome for the panel's fonts, then `tools/png_to_rgb565.py`, standard library only)
@@ -161,7 +149,7 @@ To work on the pages without the board: `tools/editor_server.py`, then open `htt
 
 Older files may give a patch a `"knob"`; it's ignored now that each knob has one job.
 
-A patch file is JSON: `{"version": 1, "default": "Beat embers", "patches": [...]}`, up to 16 patches and 8KB. `"default"` names the patch the device starts on at boot (the first if left out); the editor sets it with the "Start on this when the device boots" box. `main/presets.json` is the reference. Each LED's brightness ("glow") comes from one or two oscillators, shaped; its colour is a palette position, picked by the glow or by a colour oscillator. Anything left out takes the default.
+A patch file is JSON: `{"version": 1, "default": "Beat embers", "patches": [...]}`, up to 16 patches and 8KB. `"default"` names the patch the device starts on the first time, or when the last patch played has been deleted (the first if left out; otherwise it starts on the last patch played); the editor sets it with the "Start on this the first time, or if the last patch played is gone" box. `main/presets.json` is the reference. Each LED's brightness ("glow") comes from one or two oscillators, shaped; its colour is a palette position, picked by the glow or by a colour oscillator. Anything left out takes the default.
 
 ```json
 { "name": "Embers",                       // 1–16 characters, shown on the LCD
@@ -183,7 +171,7 @@ A patch file is JSON: `{"version": 1, "default": "Beat embers", "patches": [...]
 - **Oscillator:** `shape` sine | triangle | saw | square | noise | decay (default sine), `clock` time | beat (default time: with beat, periods count beats from the mic, so 1 = every beat, 4 = every bar; in the glow a beat oscillator is scaled by the beat energy, and blended with a time oscillator it takes its share only as the music pulses, so with no beat the time one has the full range: Beat embers glows like Embers in a quiet room and flares on the beat when music plays), `period` seconds (default 1; 0 holds still; `[shortest, longest]` gives each LED its own), `phase` start point in cycles, `spread` cycles across the strip (the wave travels; minus goes the other way), `scatter` 0–1 random start point per LED. All give 0–1: sine, triangle and square start at 0 and peak half way; saw ramps up; noise eases between random values once per period; decay jumps to 1 and fades (a cubic curve), like a drum hit
 - **Glow:** a, or a and b blended or multiplied, raised to `power` (above 1 lingers dim), then scaled to `floor`…`ceiling`. That is the LED's brightness
 - **Colour:** with `"source": "glow"` the shaped glow (before floor and ceiling) picks the palette position, so dim LEDs get the first colour. `"heat"` is the same but keeps the beat oscillator's share even with no beat, so the free oscillator only climbs its own share of the palette (balance 0.5 = the first half) and the beat takes it the rest of the way. Smooth blends happen in linear light so mixes stay equal-power. `rotate` turns every palette colour's hue round the colour wheel once in that many seconds, keeping its saturation and brightness, so a fire palette becomes a slowly changing rainbow of fires
-- **Playlist:** `{"name": "Demo", "playlist": [{"patch": "Rainbow", "secs": 30, "speed": [0.5, 10]}, ...]}` plays other patches in turn; `speed` is a number or `[start, end]` for a ramp. Playlists can't play playlists
+- **Playlist:** `{"name": "Tour", "playlist": [{"patch": "Rainbow", "secs": 30, "speed": [0.5, 10]}, ...]}` plays other patches in turn; `speed` is a number or `[start, end]` for a ramp. Playlists can't play playlists
 - "Random" values come from hashing the LED's position, so they're fixed per LED and nothing is stored: the whole patch is a function of time, like the old effects
 - The engine is C in `components/patch/` (no ESP-IDF calls apart from cJSON) and `patch.js` is a line-for-line JavaScript copy for the editor's preview. After changing either, run `components/patch/test/run.sh`: it builds the C on the Mac, renders the presets with both and checks they agree, and checks both reject the files in `test/bad/` with the same message
 - Effect time is a 32-bit ms count, so a patch jumps once every 49 days (6 days at 8x)

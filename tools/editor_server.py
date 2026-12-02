@@ -24,7 +24,6 @@ FILES = {
 }
 # The WiFi page sees a board that has just joined, as a phone on the hotspot would
 WIFI_STATUS = {'state': 'connected', 'hotspot': True, 'ssid': 'HomeWiFi', 'ip': '192.168.1.50', 'error': ''}
-TESTS = ['RGB TEST', 'DIM TEST']
 LEDS = 10
 
 library = None   # saved JSON text; None = presets
@@ -56,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/patches':
             return self.send(200, library_text(), 'application/json')
         if path == '/api/state':
-            names = [p['name'] for p in json.loads(library_text())['patches']] + TESTS
+            names = [p['name'] for p in json.loads(library_text())['patches']]
             return self.send(200, json.dumps({**state, 'modes': names}), 'application/json')
         if path == '/wifi/status':
             return self.send(200, json.dumps(WIFI_STATUS), 'application/json')

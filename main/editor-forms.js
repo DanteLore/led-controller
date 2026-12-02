@@ -279,7 +279,7 @@ function renderEditor() {
   };
   const general = fieldset('Name', field('Name', name, 'Shown on the device screen'),
     el('div', { className: 'field' }, el('span'),
-      checkbox('Start on this when the device boots', lib.default === p.name, on => {
+      checkbox('Start on this the first time, or if the last patch played is gone', lib.default === p.name, on => {
         if (on) lib.default = p.name; else delete lib.default;
         changed(false);
       })));

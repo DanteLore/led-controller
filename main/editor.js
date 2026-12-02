@@ -150,7 +150,7 @@ function plainPatches() {
 
 const TAB_INTRO = {
   patches: 'Each patch is a look: oscillators for brightness, and a palette. Click one to edit it, ⧉ clones it, ▶ plays the saved version on the strip.',
-  playlists: 'A playlist plays patches in turn, like Demo. Click one to edit it, ⧉ clones it, ▶ plays the saved version on the strip.',
+  playlists: 'A playlist plays patches in turn. Click one to edit it, ⧉ clones it, ▶ plays the saved version on the strip.',
 };
 
 function renderCards() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the patch engine on this Mac, renders the presets with both the C and
+# Builds the patch engine on this Mac, renders the presets and playlist.json with both the C and
 # JavaScript copies, and checks they agree. Also checks that both reject each
 # file in bad/ with the same message. Needs cc, node and python3.
 set -e
@@ -12,13 +12,15 @@ trap 'rm -rf "$OUT"' EXIT
 cc -std=c11 -O2 -Wall -Wextra -Werror -D_DEFAULT_SOURCE -I.. -I"$CJSON" \
    ../patch.c ../patch_json.c "$CJSON/cJSON.c" render.c -lm -o "$OUT/render"
 
-PRESETS=../../../main/presets.json
 failed=0
-for leds in 10 37 150; do
-    "$OUT/render" "$PRESETS" $leds > "$OUT/c.txt"
-    node render.js "$PRESETS" $leds > "$OUT/js.txt"
-    echo -n "presets, $leds LEDs: "
-    python3 compare.py "$OUT/c.txt" "$OUT/js.txt" || failed=1
+# The presets, and a playlist (the presets have none)
+for file in ../../../main/presets.json playlist.json; do
+    for leds in 10 37 150; do
+        "$OUT/render" "$file" $leds > "$OUT/c.txt"
+        node render.js "$file" $leds > "$OUT/js.txt"
+        echo -n "$(basename "$file"), $leds LEDs: "
+        python3 compare.py "$OUT/c.txt" "$OUT/js.txt" || failed=1
+    done
 done
 
 for bad in bad/*.json; do
