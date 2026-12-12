@@ -69,6 +69,8 @@ function esp32_pin(row, i) =
 function mic_pin(row, i) =
     [panel_holes[4].x + (i - 1) * 2.54, panel_holes[4].y - inmp441_header_rows_y[row]];
 
+c1_pos = [13.25, 18.5];   // clear of the antenna, between J1 and J2 (found by search)
+
 // Pull-ups stand in a row between the ESP32 socket rows, 4 mm apart, under
 // the LM2596 (between its pads)
 function pullup(i) = [67 + i * 4, 26];
@@ -82,9 +84,6 @@ pcb_parts = [
     ["SW1 left knob",    "ec11",     panel_holes[0],   0, "front"],
     ["SW2 right knob",   "ec11",     panel_holes[1],   0, "front"],
     ["J7 USB plug wires","wirepads4",usb_pads_pos,     0, "front"],
-    // Wire pads for the toggles, by the PCB's right edge: wires from the lugs
-    ["J9 power toggle",  "pads2",    [141.5, 9],       0, "front"],
-    ["J10 mode toggle",  "pads3",    [141.5, 32.5],    0, "front"],
 
     // Back face: power
     ["J1 24V in",        "term2",    [12, 8],          0, "back"],
@@ -92,16 +91,19 @@ pcb_parts = [
     ["R10 gate-source",  "res",      [42, 5],          0, "back"],
     ["R11 gate",         "res",      [42, 9.5],        0, "back"],
     ["D2 15V zener",     "diode",    [42, 14],         0, "back"],
-    ["C1 1000uF 35V",    "cap_bulk", [46, 26],         0, "back"],
+    ["C1 1000uF 35V",    "cap_bulk", c1_pos,           0, "back"],
     ["J2 strip",         "term3",    [18, 42],         0, "back"],
     ["R1 330R data",     "res",      [36, 36],         0, "back"],
     ["U2 LM2596",        "lm2596",   [60, 13.5],          0, "back"],
     ["D1 1N5817",        "diode",    [106, 24],        90, "back"],
-    ["C2 100uF",         "cap_small",[106, 34.5],        0, "back"],
+    ["C2 100uF",         "cap_small",[109.5, 34.5],        0, "back"],
     ["C3 100nF",         "cap_cer",  [106, 40],        0, "back"],
     ["R12 LED",          "res",      [100, 44.5],        0, "back"],
     ["D3 power LED",     "led",      [110, 44.5],        0, "back"],
-    ["J8 USB to panel",  "jst4",     [126, 40.5],        0, "back"],
+    ["J8 USB to socket", "term4",    [126, 40.5],        0, "back"],
+    // Toggles: wires come round the PCB's right edge into these
+    ["J9 power toggle",  "term2",    [140.5, 7.5],       90, "back"],
+    ["J10 mode toggle",  "term3",    [140.5, 31.5],      90, "back"],
 
     // Back face: pull-ups to 3V3
     ["R2 left CLK",      "res",      pullup(0),        90, "back"],
@@ -124,21 +126,28 @@ function part_face(i) = pcb_parts[i][4];
 
 // EC11 with switch: KiCad's RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm,
 // moved so the shaft is at the origin. 30 mm shaft, measured from the PCB.
-ec11_body = [12.4, 13.2, 6.5];
+// Body and bushing measured.
+ec11_body = [12, 12.5, 6.35];    // measured
 ec11_bushing = [7, 7];          // diameter, length
 ec11_shaft = [6, 30];           // diameter, length from the PCB
 ec11_knob_gap = 1;              // knob's back face in front of the panel
 ec11_pin_tail = 3.4;            // pins are ~5 mm below the body
 
-// LM2596 module, from the seller's photos: pads in the corners, IN+/IN- at
-// one end, OUT+/OUT- at the other. Stands on four single female sockets
+// LM2596 module: pads in the corners, IN+/IN- at one end, OUT+/OUT- at the
+// other. Board, pad spacing and pot height measured (2026-12-12); the pads
+// are assumed centred on the board. Stands on four single female sockets
 // with male pins soldered into the module, which lifts it clear of the
 // right encoder's pins and leaves room underneath.
-buck_size = [43, 21, 1.6];
-buck_pad_inset = 1.8;
+buck_size = [43.7, 21.2, 1.6];
+buck_pad_spacing = [40, 17];
+buck_pot_height = 14;                   // above the module's board
 buck_stand = pcb_socket_height + 2.5;   // socket + male header plastic
-function buck_pads() = [for (x = [buck_pad_inset, buck_size.x - buck_pad_inset],
-                             y = [buck_pad_inset, buck_size.y - buck_pad_inset]) [x, y]];
+// Snapped from a bigger panel, so the board edges are less certain than the
+// pin spacing: other parts keep this far clear of its outline
+buck_edge_margin = 2;
+function buck_pads() = [for (sx = [-1, 1], sy = [-1, 1])
+                            [buck_size.x / 2 + sx * buck_pad_spacing.x / 2,
+                             buck_size.y / 2 + sy * buck_pad_spacing.y / 2]];
 
 function part_pins(type) =
     type == "socket15" ? [for (i = [0 : 14]) [i * 2.54, 0, 0.64, 0.64, header_tail]] :
@@ -147,8 +156,9 @@ function part_pins(type) =
                              [for (y = [-2.5, 0, 2.5]) [-7.5, y, 0.8, 0.8, ec11_pin_tail]],
                              [for (y = [-2.5, 2.5])    [7, y, 0.8, 0.8, ec11_pin_tail]],
                              [for (y = [-5.6, 5.6])    [0, y, 2.2, 0.8, 2]]) :
-    type == "term2"    ? [for (i = [0 : 1]) [i * 5.08, 0, 1, 1, 2]] :
-    type == "term3"    ? [for (i = [0 : 2]) [i * 5.08, 0, 1, 1, 2]] :
+    type == "term2"    ? terminal_pins(2) :
+    type == "term3"    ? terminal_pins(3) :
+    type == "term4"    ? terminal_pins(4) :
     type == "to220"    ? [for (x = [-2.54, 0, 2.54]) [x, 0, 0.8, 0.5, lead_trimmed]] :
     type == "res"      ? [for (x = [-5.08, 5.08]) [x, 0, 0.6, 0.6, lead_trimmed]] :
     type == "diode"    ? [for (x = [-5.08, 5.08]) [x, 0, 0.8, 0.8, lead_trimmed]] :
@@ -157,10 +167,7 @@ function part_pins(type) =
     type == "cap_cer"  ? [for (x = [-1.27, 1.27]) [x, 0, 0.5, 0.5, lead_trimmed]] :
     type == "led"      ? [for (x = [-1.27, 1.27]) [x, 0, 0.5, 0.5, lead_trimmed]] :
     type == "lm2596"   ? [for (p = buck_pads()) [p.x, p.y, 0.64, 0.64, header_tail]] :
-    type == "jst4"     ? [for (i = [0 : 3]) [i * 2.5, 0, 0.64, 0.64, lead_trimmed]] :
     type == "wirepads4"? [for (i = [0 : 3]) [(i % 2) * 2.54, floor(i / 2) * 2.54, 0.6, 0.6, 0.5]] :
-    type == "pads2"    ? [for (i = [0 : 1]) [0, i * 2.54, 0.8, 0.8, 0.5]] :
-    type == "pads3"    ? [for (i = [0 : 2]) [0, i * 2.54, 0.8, 0.8, 0.5]] :
     [];
 
 module part_body(type) {
@@ -169,15 +176,15 @@ module part_body(type) {
     if (type == "ec11")     ec11();
     if (type == "term2")    terminal_block(2);
     if (type == "term3")    terminal_block(3);
+    if (type == "term4")    terminal_block(4);
     if (type == "to220")    to220();
     if (type == "res")      axial(6.3, 2.4, 10.16, "#d8c39a");
     if (type == "diode")    axial(5.2, 2.7, 10.16, "#222");
-    if (type == "cap_bulk") radial_cap(12.5, 25, "#203a8a");
+    if (type == "cap_bulk") radial_cap(13.1, 21, "#203a8a");      // measured; 5 mm lead spacing is standard
     if (type == "cap_small")radial_cap(6.3, 11, "#222");
     if (type == "cap_cer")  ceramic_cap();
     if (type == "led")      led();
     if (type == "lm2596")   lm2596();
-    if (type == "jst4")     jst_xh(4);
 }
 
 // *********************************************************************************
@@ -222,6 +229,31 @@ module part_pins_placed(i, tails_only = false) {
             mirror([0, 0, 1])
             cylinder(d1 = max(p[2], p[3]) + 1.2, d2 = max(p[2], p[3]), h = 0.8, $fn = 16);
     }
+}
+
+// Room a part needs beyond its body, for the checks: the LM2596's outline
+// grown by its edge margin, from its board up to the top of the pot
+module part_clearance(i) {
+    q = pcb_parts[i];
+    if (q[1] == "lm2596")
+        on_face(q[2], q[3], q[4])
+        box_between([-buck_edge_margin, -buck_edge_margin, buck_stand],
+                    [buck_size.x + buck_edge_margin, buck_size.y + buck_edge_margin,
+                     buck_stand + buck_size.z + buck_pot_height]);
+}
+
+// Behind the ESP32 module's antenna, through the PCB and into the box, with
+// a margin: the KiCad board keeps copper out of it, and no metal part may
+// sit in it (checks.scad)
+antenna_margin = 3;
+antenna_metal_types = ["cap_bulk", "cap_small", "to220", "lm2596", "ec11", "term2", "term3", "term4"];
+function is_metal(type) = len([for (m = antenna_metal_types) if (m == type) m]) > 0;
+module pcb_antenna_zone() {
+    inset = 1.27 + 0.3;
+    esp32_placement()
+    box_between([esp32_board_size.x - esp32_antenna_length - antenna_margin,
+                 esp32_header_rows_y[0] + inset, -80],
+                [esp32_board_size.x + antenna_margin, esp32_header_rows_y[1] - inset, 0]);
 }
 
 // Part i's copper pads (for the checks): pin size + clearance, through the board
@@ -305,11 +337,19 @@ module ec11() {
     translate([0, 0, pcb_front_z + ec11_knob_gap]) ky040_knob();
 }
 
-// Horizontal-entry 5.08 mm screw terminal, pin 1 at the origin, pins along +X
+// 0.1" screw terminal blocks (the 2-, 3- and 4-way ones in stock): pin 1 at
+// the origin, pins along +X, wires in from -Y, screws on top.
+// Depth and height are estimated.
+terminal_pitch = 2.54;
+terminal_size = [6.5, 8.5];   // depth, height
+function terminal_pins(n) = [for (i = [0 : n - 1]) [i * terminal_pitch, 0, 0.8, 0.8, lead_trimmed]];
+
 module terminal_block(n) {
-    color("#2c8a3c", $alpha) translate([-2.54, -5, 0]) cube([n * 5.08, 9.8, 10]);
+    color("#2c6fb8", $alpha)
+    translate([-terminal_pitch / 2, -terminal_size[0] / 2, 0])
+    cube([n * terminal_pitch, terminal_size[0], terminal_size[1]]);
     color("silver", $alpha)
-    for (i = [0 : n - 1]) translate([i * 5.08, -1.5, 10]) cylinder(d = 3.5, h = 0.3);
+    for (i = [0 : n - 1]) translate([i * terminal_pitch, 0.8, terminal_size[1]]) cylinder(d = 2, h = 0.3);
 }
 
 // TO-220 standing on its legs, tab towards -Y
@@ -345,15 +385,6 @@ module led() {
     color("red", 0.8 * $alpha) { cylinder(d = 3, h = 4); translate([0, 0, 4]) sphere(d = 3); }
 }
 
-// JST-XH vertical header, pin 1 at the origin, pins along +X
-module jst_xh(n) {
-    color("white", $alpha) difference() {
-        translate([-2.45, -2.35, 0]) cube([(n - 1) * 2.5 + 4.9, 5.75, 7]);
-        translate([-1.6, -1.5, 1]) cube([(n - 1) * 2.5 + 3.2, 4, 7]);
-    }
-    color("gold", $alpha) for (i = [0 : n - 1]) translate([i * 2.5 - 0.32, -0.32, 0]) cube([0.64, 0.64, 6]);
-}
-
 // The breakout's four wires, from its pads to J7 on the front face:
 // straight on for 2 mm, then to the pad
 module usb_wires() {
@@ -384,8 +415,8 @@ module lm2596() {
             color("#333", $alpha) translate([6, 8, 0]) cube([10, 9, 4.5]);                 // LM2596
             color("silver", $alpha) translate([8, 4.5, 0]) cylinder(d = 6.3, h = 7.7);     // input cap
             color("silver", $alpha) translate([35, 16, 0]) cylinder(d = 6.3, h = 7.7);     // output cap
-            color("#2457c5", $alpha) translate([33, 2.5, 0]) cube([9.5, 4.5, 10]);        // trim pot
-            color("gold", $alpha) translate([37.5, 3, 10]) cylinder(d = 2, h = 0.8);
+            color("#2457c5", $alpha) translate([33, 3, 0]) cube([9.5, 4.5, buck_pot_height - 0.8]);  // trim pot
+            color("gold", $alpha) translate([37.5, 3.5, buck_pot_height - 0.8]) cylinder(d = 2, h = 0.8);
         }
     }
 }

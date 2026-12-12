@@ -22,7 +22,7 @@ The PCB sits on printed standoffs off the back of the panel. Its mounting holes 
 - **ESP32:** 2 × 1x15 female sockets, 2.54mm.
 - **Encoders:** 2 × EC11 with a push switch, **30mm D shaft**, soldered to the PCB. The shaft goes through the 8mm panel hole with no nut, and the PCB and its standoffs take the push load. About 11.5mm of shaft sticks out in front.
 - **Mic:** two 1x3 female sockets, 7.62mm apart, matching the INMP441's two header rows. The mic's own pins plug straight in, and the panel pocket locates the board. Fallback: male-to-male jumpers.
-- **Toggles:** solder pads by the PCB's right edge, wired to the switch lugs: J9 (power, 2 pads) and J10 (mode, 3 pads). The lugs end at 17.6, too close to the PCB to solder straight in. The PCB stops short of the switches, which also leaves a way through for cables.
+- **Toggles:** wired from their lugs round the PCB's right edge to screw terminals on the back face (see below). The lugs end at 16.8–17.6, too close to the PCB to solder straight in. The PCB stops short of the switches, which leaves the way through for those wires and the cables to the box.
 
 ## USB (flashing from the back of the box)
 
@@ -30,7 +30,7 @@ The PCB sits on printed standoffs off the back of the panel. Its mounting holes 
   - The green plug board (16 × 8mm) goes in the ESP32's own port, with about 9.5mm sticking out.
   - The blue socket board (JRC-B008, 14.6 × 9.8mm) goes in the back wall of the box.
 - **Four short wires** run from its pads to **J7**, a 2×2 group of solder pads on the PCB's front face just below the right encoder. The plug comes away with the PCB.
-- Tracks carry VBUS, D−, D+ and GND to **J8**, a 4-pin JST-XH on the back face. A lead goes from J8 to the socket board in the box wall.
+- Tracks carry VBUS, D−, D+ and GND to **J8**, a 4-way screw terminal on the back face. A lead goes from J8 to the socket board in the box wall.
   - The socket board has no flange or screw holes, so the box needs a printed clip or pocket for it.
 - **No USB electronics on this board.** The ESP32 board's own CH340 and auto-reset still do the flashing.
   - GPIO0 isn't on the headers, so a second USB-serial chip couldn't put the ESP32 into flashing mode anyway.
@@ -43,22 +43,36 @@ The PCB sits on printed standoffs off the back of the panel. Its mounting holes 
 
 ## Back face (into the box)
 
-- **J1:** 24V in, 2-way 5.08mm screw terminal, from the fuse panel-mounted on the back of the box (4A slow-blow for a ≤ 3A strip).
+- **Screw terminals:** all flying leads use the 0.1" (2.54mm) screw terminal blocks in stock (2-, 3- and 4-way):
+  - J1: 24V in;
+  - J2: strip;
+  - J8: USB lead;
+  - J9: power toggle;
+  - J10: mode toggle.
+  - J9 and J10 sit by the right edge with their wire entries facing the switches and their screws facing into the box.
+  - Check the blocks' current rating (0.1" ones are usually 6A) against the strip's 3A. They take wire up to about 0.5mm² (20 AWG).
+- **J1:** 24V in, from the fuse panel-mounted on the back of the box (4A slow-blow for a ≤ 3A strip).
 - **Q1:** IRF4905 P-MOSFET, high-side switch on the whole 24V feed.
   - 10k gate–source, 10k gate → power toggle → GND, so Vgs ≈ −12V.
   - 15V zener across gate–source.
   - The toggle only carries ~1mA.
-- **C1:** 1000µF 35V across the switched 24V.
-- **J2:** strip, 3-way 5.08mm terminal (24V, DIN, GND).
+- **C1:** 1000µF 35V across the switched 24V. It measures 13.1 × 21mm, a 13mm can on the standard 5mm lead spacing.
+  - It sits left of the left encoder, between J1 and J2. That's the only clash-free spot clear of the antenna; a grid search with `check.sh`'s own checks found it.
+- **J2:** strip (24V, DIN, GND).
   - Strip ground runs straight back to J1, not through the logic ground.
 - **U2:** LM2596 module on 4 male pins at its corner pads, plugged into 4 single female sockets.
   - It's removable, and its underside clears the right encoder's pins and the parts below it.
+  - Its board edges are less accurate than its pin spacing (snapped from a panel), so `check.sh` keeps every other part 2mm clear of its outline (`buck_edge_margin`).
   - Its output goes through D1, a 1N5817 Schottky, to +5V. That stops USB and the buck back-feeding each other.
   - Set the module to ~5.2V so VIN gets ~4.9V.
 - **5V rail:** 100µF + 100nF, and a power LED.
 - **Data:** GPIO13 → R1 330Ω → DIN, direct at 3.3V as on the bench. No level shifter.
 - **Encoders:** a 10k pull-up to 3V3 on each of CLK, DT and SW, and nothing else, as on the KY-040s.
 - **Mode switch:** 10k pull-ups on A and B. These sit in parallel with the internal pull-ups.
+
+**Antenna zone:** the ESP32 module's antenna sits behind the far end of the screen. The zone behind it runs through the PCB and into the box, with a 3mm margin (`pcb_antenna_zone` in `main_pcb.scad`).
+- The KiCad board keeps copper out of it on both layers, ground pour included.
+- `check.sh` fails if any metal part sits in it: cans, terminals, the TO-220, the buck module or the encoders.
 
 Nets follow `main/board.h` and the T/B header map in `HARDWARE.md`. GPIO2, 4, 15, 18, 23, 32 (LCD) and 12 stay unconnected.
 
@@ -67,51 +81,52 @@ Nets follow `main/board.h` and the T/B header map in `HARDWARE.md`. GPIO2, 4, 15
 The CAD models are partly estimated. Calipers please, and a photo with a ruler where the layout matters. **★ = must be right to ~0.2mm**, because a socket or hole has to line up with it.
 
 ### ESP32 (diymore LCD board)
-1. ★ Board edge at the USB end to the centre of pin 1 (T1 and B1).
-2. ★ Pin 1 to pin 15 along one row: checks the pitch over the whole row.
-3. ★ Centre to centre between the two header rows.
-4. ★ Each header row to the nearer long edge of the board.
-5. ★ The 6 mounting holes: centres from a corner, and their diameter.
-6. Board size: length, width, thickness.
-7. Header: plastic height, pin length below the plastic, and how far the solder tails stick up on the screen side.
-8. Underside (the header side): what's there (ESP32 module, CH340, regulator), where it is, and how tall the tallest thing is. Also which end the module's antenna is at.
-9. USB-C port:
+1. Header: plastic height, pin length below the plastic, and how far the solder tails stick up on the screen side.
+2. USB-C port:
    - its centre position along the end edge;
    - its centre height above the board's screen-side face;
    - how far it sticks out past the edge;
    - its outside width and height.
-10. Screen glass: size, position on the board, and its front face's height above the board. This checks the CAD the panel was designed from.
+3. Screen glass: size, position on the board, and its front face's height above the board. This checks the CAD the panel was designed from.
 
 ### INMP441 mic board
-11. ★ Board diameter and thickness.
-12. ★ Header rows: centre to centre between the two rows, and the pin pitch.
-13. ★ Where the header block's centre sits relative to the board's centre. This could be off-centre.
-14. ★ Which pin is where relative to the two edge notches. A photo of the pin side with the labels readable will do.
-15. Header plastic height and pin length.
-
-### LM2596 module
-16. ★ The 4 pad centres (IN+, IN−, OUT+, OUT−), from one corner of the board.
-17. ★ Pad hole diameter (for the pins we solder in).
-18. The 2 mounting holes: centres and diameter.
-19. Board size, and the tallest part's height (the trim pot or the caps).
+4. ★ Board diameter and thickness.
+5. ★ Header rows: centre to centre between the two rows, and the pin pitch.
+6. ★ Where the header block's centre sits relative to the board's centre. This could be off-centre.
+7. ★ Which pin is where relative to the two edge notches. A photo of the pin side with the labels readable will do.
+8. Header plastic height and pin length.
 
 ### USB-C plug board (green, from the kit)
-20. ★ Metal plug: width, height, and length from the black plastic piece to the tip.
-21. ★ Black plastic piece: length, width, height.
-22. ★ Small PCB: length, width, thickness, and whether it sits centred on the plug's height or off to one side.
-23. Its pads: names (V, D−, D+, G?) and where they are. Also check it really breaks out D+ and D−.
+9. ★ Metal plug: width, height, and length from the black plastic piece to the tip.
+10. ★ Black plastic piece: length, width, height.
+11. ★ Small PCB: length, width, thickness, and whether it sits centred on the plug's height or off to one side.
+12. Its pads: names (V, D−, D+, G?) and where they are. Also check it really breaks out D+ and D−.
 
 ### USB-C socket board (blue, JRC-B008)
-24. Size, pad names and positions, and whether R1 is the only resistor (see CC resistors above). This only matters for the box, not the PCB.
+13. Size, pad names and positions, and whether R1 is the only resistor (see CC resistors above). This only matters for the box, not the PCB.
 
 ### Encoders and knobs
-25. Knobs: bore depth, bore diameter and type (D-flat, knurled or set screw), outside diameter and height.
-26. EC11s, when you buy them: shaft length from the PCB seat (should be 30mm), body height, and shaft type, which must match the knobs. Check the pins against the KiCad footprint (a 1:1 print will do).
+14. Knob: bore depth, bore diameter and type (D-flat, knurled or set screw), outside diameter and height.
+15. EC11s, when you buy the 30mm-shaft ones: shaft length from the PCB seat, and shaft type to match the knobs. Check the pins against the KiCad footprint (a 1:1 print will do).
 
-### Other parts, to confirm what you actually have
-27. Female sockets: the height of the ones you'll use. 8.5mm is assumed, but some are 8.0mm, and it sets the PCB depth.
-28. 1000µF cap: diameter, height and lead spacing.
-29. Screw terminals: pitch (5.08 or 5.0mm), and whether you have 2- and 3-way ones.
+### Other parts
+16. Female sockets: the height of the ones you'll use. 8.5mm is assumed, but some are 8.0mm, and it sets the PCB depth.
+17. 0.1" screw terminals: depth (wire entry to back), height, and where the pins sit within that depth. Also the current rating if it's printed on them.
+18. Mode switch (the SPDT one): body size, body height and bushing length, as for the power switch.
+
+### Measured (2026-12-12)
+- **1000µF cap:** 13.1mm diameter, 21mm tall. Leads assumed on the standard 5mm spacing.
+- **Power switch (SPST):** body 13.23 × 7.8mm, 9.7mm tall; bushing 10mm.
+- **Encoder:** body 12 × 12.5mm, 6.35mm tall; bushing 7mm. Three pins at 2.5mm on one side, two switch pins 5mm apart on the other, matching KiCad's EC11 footprint.
+- **Screw terminals:** 0.1" pitch, 2-, 3- and 4-way blocks.
+- **ESP32 headers:** standard 0.1" headers. Pin 1 is 16.72mm from the USB-end edge. The rows are 28.55mm apart, centre to centre (29.3 over the pins' outsides, 27.8 between their insides; a direct centre reading gave 28.37). The USB-end mounting holes are 14.5mm from pin 1, so 2.22mm from that edge.
+- **ESP32 board:** 63.7 × 31.6mm, 1.2mm thick. The header rows are centred across it. The parts on the underside (the ESP32 module) stand 3.05mm off it (4.25mm measured from the screen side), modelled for now as a worst-case slab over the whole underside between the rows.
+- **ESP32 mounting holes:** all centres 2mm in from the long edges.
+  - USB-end pair: 2mm diameter and plated, 2.1mm from that edge. That splits 2.06 measured from the edge and 2.22 worked back from pin 1.
+  - Second pair: 1.94mm, 6.57mm from the USB-end edge.
+  - Far pair: 1.94mm, 3.75mm from the far edge.
+- **ESP32 antenna:** the last 7mm of the module, at the far end from the USB port.
+- **LM2596 module:** board 43.7 × 21.2mm; pads 40mm apart along it and 17mm across, centred; the trim pot is the tallest part at 14mm above the board. Ordinary 0.1" pin headers fit its pads (in use on the veroboard prototype). On its sockets the module reaches about 27mm into the box from the PCB's back face.
 
 ## Validation plan
 
@@ -120,6 +135,9 @@ The CAD models are partly estimated. Calipers please, and a photo with a ruler w
   - the other parts' bodies and pins;
   - every part's copper pads (pin + 1.2mm), so no two holes crowd each other;
   - on the front face: the panel, ribs, posts, ESP32, mic and toggles. The ESP32's and mic's header pins have to land in their sockets' holes.
+  - for back-face parts, their pins where they come out of the front face, against all of the above.
+  - no metal part behind the ESP32's antenna.
+  - `check.sh` fails on any OpenSCAD warning, as well as on errors and unknown modules.
   - `tools/render_pcb_mockup.sh` renders the views into `pcb/renders/`.
 - **Wiring:** KiCad ERC/DRC via `kicad-cli`, plus a script that checks every ESP32 socket pin's net against `board.h` and the T/B map.
 - **USB:** `check.sh` also tests the breakout and its wires against the panel, the board and every part.

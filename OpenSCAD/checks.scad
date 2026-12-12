@@ -42,15 +42,21 @@ if (check == "ribs")     intersection() { rib_blanks(); part_keepouts(rib_cleara
 if (check == "pcb_list") for (q = pcb_parts) echo(str("PART:", q[0]));
 if (check == "pcb_part") {
   intersection() {
-    union() { part(a); part_pins_placed(a); }
+    union() { part(a); part_pins_placed(a); part_clearance(a); }
     union() {
         for (i = [0 : len(pcb_parts) - 1]) if (i != a) {
-            if (part_face(i) == part_face(a)) part(i);
+            if (part_face(i) == part_face(a)) { part(i); part_clearance(i); }
             part_pins_placed(i);
         }
         if (part_face(a) == "front") pcb_front_obstacles();
         else pcb_screw_heads();
     }
+  }
+  // a back-face part's pins, where they come out of the front face, against
+  // the panel and everything on it
+  if (part_face(a) == "back") intersection() {
+    part_pins_placed(a, tails_only = true);
+    pcb_front_obstacles();
   }
   // and its pads against the other parts' pads
   intersection() {
@@ -68,6 +74,13 @@ if (check == "usb_plug") intersection() {
         translate([0, 0, 0.01]) pcb_board();   // the wires end on its face
         for (i = [0 : len(pcb_parts) - 1]) if (pcb_parts[i][1] != "wirepads4") { part(i); part_pins_placed(i); }
     }
+}
+// No metal part behind the ESP32's antenna
+if (check == "antenna") intersection() {
+    pcb_antenna_zone();
+    for (i = [0 : len(pcb_parts) - 1])
+        if (is_metal(part_type(i)))
+            { part(i); part_clearance(i); }
 }
 // The board itself against the panel and its parts
 if (check == "pcb_board") intersection() { pcb_board(); pcb_front_obstacles(); }

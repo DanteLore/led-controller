@@ -53,8 +53,8 @@ run() {
     rm -f "$out"
     log=$("$OPENSCAD" "${backend[@]}" -D show_assembly=false -D "check=\"$check\"" "$@" \
           -o "$out" checks.scad 2>&1)
-    if grep -qE "ERROR|Assertion|unknown" <<<"$log"; then
-        echo "FAIL  $label: $(grep -m1 -E 'ERROR|Assertion|unknown' <<<"$log")"
+    if grep -qE "ERROR|Assertion|WARNING" <<<"$log"; then
+        echo "FAIL  $label: $(grep -m1 -E 'ERROR|Assertion|WARNING' <<<"$log")"
         failed=1
         return
     fi
@@ -102,6 +102,7 @@ done
 # Main PCB: the board, then each part against everything it could hit
 run "pcb board clear of the panel" pcb_board
 run "usb breakout and wires clear" usb_plug
+run "no metal parts behind the antenna" antenna
 "$OPENSCAD" -D show_assembly=false -D 'check="pcb_list"' -o "$tmp/list.echo" checks.scad 2>/dev/null
 i=0
 while IFS= read -r name; do

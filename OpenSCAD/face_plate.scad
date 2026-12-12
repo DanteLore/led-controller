@@ -226,8 +226,8 @@ module part_keepout(i, c) {
     if (i == 0) esp32_placement() esp32_keepout(c);
     if (i == 1) encoder_placement(panel_holes[0], left_encoder_rotation) ky040_keepout(c);
     if (i == 2) encoder_placement(panel_holes[1], right_encoder_rotation) ky040_keepout(c);
-    if (i == 3) switch_placement(panel_holes[2]) mini_toggle_keepout(c, switch_nut_gap, mts102_body_height);
-    if (i == 4) switch_placement(panel_holes[3]) mini_toggle_keepout(c, switch_nut_gap, mts103_body_height);
+    if (i == 3) switch_placement(panel_holes[2]) mini_toggle_keepout(c, switch_nut_gap, mts102_body_size, mts102_body_height);
+    if (i == 4) switch_placement(panel_holes[3]) mini_toggle_keepout(c, switch_nut_gap, mts103_body_size, mts103_body_height);
     if (i == 5) mic_placement(panel_holes[4]) inmp441_keepout(c);
 }
 

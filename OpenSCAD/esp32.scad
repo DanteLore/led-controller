@@ -13,17 +13,28 @@ use <lib/pin_header.scad>
 
 
 // Board
-esp32_board_size = [63.7, 31.5, 1];
+esp32_board_size = [63.7, 31.6, 1.2];   // measured (2026-12-12)
 
-// Mounting holes: [x, y, diameter]
-esp32_mounting_hole_diameter = 2;
+// The ESP32 module and the rest of the parts on the underside (the header
+// side): 3.05 mm deep (4.25 measured from the screen-side face). Where they
+// sit isn't measured yet, so this is the worst case: a slab over the whole
+// underside between the header rows.
+esp32_underside_depth = 3.05;
+// The module's antenna: the last 7 mm at the far end from the USB port.
+// Copper and metal parts behind it detune the Wi-Fi.
+esp32_antenna_length = 7;
+
+// Mounting holes: [x, y, diameter], measured (2026-12-12). The USB-end pair
+// are plated, 2 mm; the rest 1.94 mm. All centres 2 mm in from the long edges.
+// The USB-end pair's x splits two readings: 2.06 from the edge, 2.22 working
+// back from pin 1 (16.72 - 14.5).
 esp32_mounting_holes = [
-    [2,                         2,                         esp32_mounting_hole_diameter],
-    [2,                         esp32_board_size.y - 2,    esp32_mounting_hole_diameter],
-    [7,                         2,                         esp32_mounting_hole_diameter],
-    [7,                         esp32_board_size.y - 2,    esp32_mounting_hole_diameter],
-    [esp32_board_size.x - 4,    2,                         esp32_mounting_hole_diameter],
-    [esp32_board_size.x - 4,    esp32_board_size.y - 2,    esp32_mounting_hole_diameter],
+    [2.1,                          2,                         2],
+    [2.1,                          esp32_board_size.y - 2,    2],
+    [6.57,                         2,                         1.94],
+    [6.57,                         esp32_board_size.y - 2,    1.94],
+    [esp32_board_size.x - 3.75,    2,                         1.94],
+    [esp32_board_size.x - 3.75,    esp32_board_size.y - 2,    1.94],
 ];
 
 // Screen (the glass, not the viewable area)
@@ -58,12 +69,16 @@ esp32_usb_offset = [
     esp32_board_size.z
 ];
 
-// Pin headers along both long edges, under the board
+// Pin headers along both long edges, under the board, 0.1" pitch.
+// Measured (2026-12-12): pin 1 from the USB-end edge, and the rows 28.55 mm
+// apart centre to centre (29.3 over the pins' outsides, 27.8 between their
+// insides). The rows are assumed centred across the board.
 esp32_header_pins = 15;
-esp32_header_x0 = 16.5;            // center of pin 1
+esp32_header_x0 = 16.72;           // center of pin 1
+esp32_header_row_spacing = 28.55;
 esp32_header_rows_y = [
-    1.27,                          // half a 0.1" pitch in from each edge
-    esp32_board_size.y - 1.27,
+    (esp32_board_size.y - esp32_header_row_spacing) / 2,
+    (esp32_board_size.y + esp32_header_row_spacing) / 2,
 ];
 
 // Buttons at the USB end
@@ -83,6 +98,9 @@ module esp32() {
         cube(esp32_board_size);
         drill_holes(esp32_mounting_holes, esp32_board_size.z);
     }
+
+    // Parts on the underside, worst case
+    color("#444", $alpha) esp32_underside();
 
     // Screen
     color("black", $alpha)
@@ -180,6 +198,7 @@ module esp32_front_keepout(c, screen = true) {
 module esp32_keepout(c) {
     esp32_front_keepout(c);
     box_between([0, 0, 0], esp32_board_size, c);
+    esp32_underside(c);
     for (y = esp32_header_rows_y)
         box_between([esp32_header_x0 - 1.27, y - 1.27, -esp32_header_back],
                     [esp32_header_x0 + (esp32_header_pins - 1) * 2.54 + 1.27, y + 1.27, 0], c);
@@ -226,4 +245,11 @@ module esp32_usb_breakout() {
 // Box from x0 to x1, centred on the plug's axis a = [y, z], size [_, y, z]
 module box_centered_yz(x0, x1, a, size) {
     translate([x0, a[0] - size.y / 2, a[1] - size.z / 2]) cube([x1 - x0, size.y, size.z]);
+}
+
+// The underside parts' worst-case slab (board coordinates), grown by c
+module esp32_underside(c = 0) {
+    inset = 1.27 + 0.3;   // clear of the header plastic
+    box_between([0, esp32_header_rows_y[0] + inset, -esp32_underside_depth],
+                [esp32_board_size.x, esp32_header_rows_y[1] - inset, 0], c);
 }
