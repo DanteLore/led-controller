@@ -194,3 +194,36 @@ module esp32_usb_plug_keepout(c) {
                 [esp32_usb_offset.x, center_y + esp32_usb_plug_room.y / 2,
                  esp32_usb_offset.z + esp32_usb_size.z + 2], c);
 }
+
+// A USB-C plug breakout board in the port (plug, plastic carrier, small PCB
+// with V, D-, D+, G pads at its far end), wired to the main PCB for flashing
+// through the box. Board coordinates. From the seller's drawing: 16 mm long
+// overall, 8 mm wide; the rest is estimated, so measure before relying on it.
+esp32_usb_breakout_inside = 6.5;            // plug length inside the port
+esp32_usb_breakout_shell = [9.2, 8.3, 2.6];  // length (inside + out), width, height
+esp32_usb_breakout_carrier = [1.5, 8.6, 3.6];
+esp32_usb_breakout_pcb = [5.3, 8, 1];
+esp32_usb_breakout_pad_pitch = 2;
+
+// The plug's axis, at the middle of the port: [y, z]
+function esp32_usb_axis() = [esp32_usb_offset.y + esp32_usb_size.y / 2,
+                             esp32_usb_offset.z + esp32_usb_size.z / 2];
+// Board x of the breakout's far end, where the wires come off
+function esp32_usb_breakout_end_x() =
+    esp32_usb_offset.x + esp32_usb_breakout_inside
+    - esp32_usb_breakout_shell.x - esp32_usb_breakout_carrier.x - esp32_usb_breakout_pcb.x;
+
+module esp32_usb_breakout() {
+    a = esp32_usb_axis();
+    shell_x1 = esp32_usb_offset.x + esp32_usb_breakout_inside;
+    shell_x0 = shell_x1 - esp32_usb_breakout_shell.x;
+    carrier_x0 = shell_x0 - esp32_usb_breakout_carrier.x;
+    color("silver", $alpha) box_centered_yz(shell_x0, shell_x1, a, esp32_usb_breakout_shell);
+    color("#222", $alpha) box_centered_yz(carrier_x0, shell_x0, a, esp32_usb_breakout_carrier);
+    color("#0a6b4a", $alpha) box_centered_yz(esp32_usb_breakout_end_x(), carrier_x0, a, esp32_usb_breakout_pcb);
+}
+
+// Box from x0 to x1, centred on the plug's axis a = [y, z], size [_, y, z]
+module box_centered_yz(x0, x1, a, size) {
+    translate([x0, a[0] - size.y / 2, a[1] - size.z / 2]) cube([x1 - x0, size.y, size.z]);
+}

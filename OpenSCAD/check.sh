@@ -53,8 +53,8 @@ run() {
     rm -f "$out"
     log=$("$OPENSCAD" "${backend[@]}" -D show_assembly=false -D "check=\"$check\"" "$@" \
           -o "$out" checks.scad 2>&1)
-    if grep -qE "ERROR|Assertion" <<<"$log"; then
-        echo "FAIL  $label: $(grep -m1 -E 'ERROR|Assertion' <<<"$log")"
+    if grep -qE "ERROR|Assertion|unknown" <<<"$log"; then
+        echo "FAIL  $label: $(grep -m1 -E 'ERROR|Assertion|unknown' <<<"$log")"
         failed=1
         return
     fi
@@ -98,5 +98,16 @@ for ((i = 0; i < ${#parts[@]}; i++)); do
         run "${parts[i]} clear of ${parts[j]}" parts -D a=$i -D b=$j
     done
 done
+
+# Main PCB: the board, then each part against everything it could hit
+run "pcb board clear of the panel" pcb_board
+run "usb breakout and wires clear" usb_plug
+"$OPENSCAD" -D show_assembly=false -D 'check="pcb_list"' -o "$tmp/list.echo" checks.scad 2>/dev/null
+i=0
+while IFS= read -r name; do
+    run "pcb: $name clear" pcb_part -D a=$i
+    i=$((i + 1))
+done < <(sed -n 's/^ECHO: "PART:\(.*\)"$/\1/p' "$tmp/list.echo")
+[ "$i" -gt 0 ] || { echo "FAIL  pcb: no parts listed"; failed=1; }
 
 exit $failed

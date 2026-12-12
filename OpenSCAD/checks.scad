@@ -5,6 +5,7 @@
 // volume, where two things just touch).
 
 include <face_plate.scad>
+include <main_pcb.scad>
 
 check = "";      // which check to draw (set by check.sh)
 a = 0;           // part indices into part_names, for check = "parts"
@@ -33,3 +34,51 @@ if (check == "parts")    intersection() { part_keepout(a, 0); part_keepout(b, 0)
 
 // Every rib sits in a gap, rib_clearance from all parts (the USB plug gap is cut on purpose)
 if (check == "ribs")     intersection() { rib_blanks(); part_keepouts(rib_clearance, usb_plug = false); }
+
+// Main PCB. Each part (body and pins) against everything it could hit:
+// the other parts' bodies and pins, and on the front face the panel, its
+// parts and the posts; on the back, the screw heads. The ESP32's and mic's
+// header pins must land in their sockets' holes, so they count too.
+if (check == "pcb_list") for (q = pcb_parts) echo(str("PART:", q[0]));
+if (check == "pcb_part") {
+  intersection() {
+    union() { part(a); part_pins_placed(a); }
+    union() {
+        for (i = [0 : len(pcb_parts) - 1]) if (i != a) {
+            if (part_face(i) == part_face(a)) part(i);
+            part_pins_placed(i);
+        }
+        if (part_face(a) == "front") pcb_front_obstacles();
+        else pcb_screw_heads();
+    }
+  }
+  // and its pads against the other parts' pads
+  intersection() {
+    part_pads(a);
+    for (i = [0 : len(pcb_parts) - 1]) if (i != a) part_pads(i);
+  }
+}
+// The USB breakout and its wires against the panel, the board and the parts
+// (the wires end in J7's pads, so J7 is left out)
+if (check == "usb_plug") intersection() {
+    union() { esp32_placement() esp32_usb_breakout(); usb_wires(); }
+    union() {
+        face_plate();
+        pcb_posts_printed();
+        translate([0, 0, 0.01]) pcb_board();   // the wires end on its face
+        for (i = [0 : len(pcb_parts) - 1]) if (pcb_parts[i][1] != "wirepads4") { part(i); part_pins_placed(i); }
+    }
+}
+// The board itself against the panel and its parts
+if (check == "pcb_board") intersection() { pcb_board(); pcb_front_obstacles(); }
+
+module pcb_front_obstacles() {
+    face_plate();
+    pcb_posts_printed();
+    esp32_placement() esp32();
+    switch_placement(panel_holes[2]) mts102();
+    switch_placement(panel_holes[3]) mts103();
+    mic_placement(panel_holes[4]) inmp441();
+    esp32_placement() esp32_usb_breakout();
+    usb_wires();
+}
