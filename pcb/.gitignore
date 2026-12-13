@@ -1,0 +1,6 @@
+# Build intermediates and KiCad local state (tools/make_pcb.sh)
+freerouting.log
+led-controller.dsn
+led-controller.ses
+*.kicad_prl
+*-backups/

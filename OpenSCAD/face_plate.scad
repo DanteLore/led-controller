@@ -6,7 +6,8 @@
 // Panel coordinates: origin at the top-left corner, seen from the front.
 
 include <esp32.scad>
-include <ky040.scad>
+include <ky040.scad>   // for the knob
+include <ec11.scad>
 include <mini_toggle.scad>
 include <inmp441.scad>
 use <lib/shapes.scad>
@@ -50,12 +51,6 @@ esp32_screen_position = [75, 25];
 // SCREEN_FLIP turns the picture to match)
 esp32_rotation = 180; // [0, 180]
 
-/* [Encoder placement] */
-// 270 stands the board upright with its narrow side to the left, which gives
-// the USB plug the most room
-left_encoder_rotation = 270; // [0, 90, 180, 270]
-right_encoder_rotation = 270; // [0, 90, 180, 270]
-
 /* [Switch placement] */
 // 90 = levers throw up/down; 0 = left/right
 switch_rotation = 90; // [0, 90]
@@ -76,6 +71,27 @@ wall_depth = 20;
 rib_thickness = 1.6;
 rib_height = 12;
 rib_clearance = 0.5;
+
+/* [Printing] */
+// Printed face down. Rounded vertical corners warp less; a chamfer (not a
+// fillet) on the front's bed edge prints cleanly and hides elephant's foot;
+// fillets where ribs, posts, standoffs and the wall meet the panel's back
+// make those joints stronger and print without supports.
+corner_radius = 3; // [0:0.5:6]
+front_chamfer = 0.6; // [0:0.1:1.5]
+fillet_radius = 1.5; // [0:0.25:3]
+fillet_step = 0.25;   // fillets are built in steps this tall
+
+/* [PCB posts] */
+// Posts off the back of the panel that the main PCB screws to (main_pcb.scad).
+// Its front face sits behind the ESP32's header plastic and sockets.
+pcb_socket_height = 8.5;
+pcb_post_diameter = 6;
+pcb_post_hole = 2.2;      // pilot for M2.5 self-tapping screws
+// A post this close to the wall gets a web tying it in
+pcb_post_web_gap = 3;
+pcb_post_web_width = 3;
+pcb_posts = [[5.5, 5.5], [5.5, 24], [38, 44.5], [119, 44.5], [140.5, 25], [140.5, 44.5]];
 
 /* [Screen mount] */
 // Keeps the glass off the panel, so screwing down never presses on it
@@ -122,6 +138,11 @@ part_names = ["esp32", "left encoder", "right encoder", "power switch", "mode sw
 show_assembly = true;
 
 assert(window_bevel < panel_size.z, "window_bevel must be less than the panel thickness");
+assert(corner_radius == 0 || corner_radius > wall_thickness, "corner_radius must be 0 or more than wall_thickness");
+
+// The PCB's front face: the ESP32's back face (7.3 behind the front), its
+// header plastic (2.5), the sockets, and 0.2 so the pins never bottom out
+pcb_front_z = 7.3 + 2.5 + pcb_socket_height + 0.2;
 
 
 // *********************************************************************************
@@ -141,8 +162,8 @@ module assembly() {
         esp32();
 
     // Encoders (with knobs) in the two knob holes
-    encoder_placement(panel_holes[0], left_encoder_rotation) fit_check() ky040();
-    encoder_placement(panel_holes[1], right_encoder_rotation) fit_check() ky040();
+    ec11_placement(panel_holes[0]) fit_check() ec11(knob_z = pcb_front_z + ec11_knob_gap);
+    ec11_placement(panel_holes[1]) fit_check() ec11(knob_z = pcb_front_z + ec11_knob_gap);
 
     // Power switch (SPST) and mode switch (SPDT)
     switch_placement(panel_holes[2]) fit_check() mts102(switch_lever_angle);
@@ -163,12 +184,12 @@ module face_plate() {
     color("grey")
     difference() {
         union() {
-            cube(panel_size);
-            outer_wall();
+            shell();
             ribs();
             esp32_standoffs();
             screen_holder();
             mic_pocket();
+            pcb_posts();
         }
         window();
         drill_holes(panel_holes, panel_size.z);
@@ -176,12 +197,83 @@ module face_plate() {
     }
 }
 
-module outer_wall() {
+// The panel and its outer wall, rounded at the corners and chamfered round
+// the front edge, with a fillet inside where the wall meets the panel
+module shell() {
     difference() {
-        cube([panel_size.x, panel_size.y, panel_size.z + wall_depth]);
-        translate([wall_thickness, wall_thickness, -1])
-            cube([panel_size.x - 2 * wall_thickness, panel_size.y - 2 * wall_thickness,
-                  panel_size.z + wall_depth + 2]);
+        hull() {
+            linear_extrude(0.01) offset(delta = -front_chamfer) shell_outline();
+            translate([0, 0, front_chamfer]) linear_extrude(panel_size.z + wall_depth - front_chamfer) shell_outline();
+        }
+        translate([0, 0, panel_size.z]) linear_extrude(wall_depth + 1) cavity_outline();
+    }
+    intersection() {
+        base_fillet_inside(fillet_radius) cavity_outline();
+        linear_extrude(panel_size.z + wall_depth) shell_outline();
+    }
+}
+
+module shell_outline() {
+    rounded_rectangle([panel_size.x, panel_size.y], corner_radius);
+}
+
+module cavity_outline() {
+    translate([wall_thickness, wall_thickness])
+    rounded_rectangle([panel_size.x - 2 * wall_thickness, panel_size.y - 2 * wall_thickness],
+                      max(corner_radius - wall_thickness, 0));
+}
+
+// Fillet profile: how far out a fillet of radius r reaches, h above its base
+function fillet_reach(r, h) = r - sqrt(r * r - (r - h) * (r - h));
+
+// A fillet round the 2D child footprint where it meets the back of the panel,
+// built in fillet_step layers (it prints in layers anyway)
+module base_fillet(r) {
+    if (r > 0)
+    for (h = [0 : fillet_step : r - fillet_step / 2])
+        translate([0, 0, panel_size.z + h - 0.01])
+        linear_extrude(fillet_step + 0.01)
+        offset(r = fillet_reach(r, h)) children();
+}
+
+// The same inside a 2D child outline (a cavity): a ring round its edge
+module base_fillet_inside(r) {
+    if (r > 0)
+    for (h = [0 : fillet_step : r - fillet_step / 2])
+        translate([0, 0, panel_size.z + h - 0.01])
+        linear_extrude(fillet_step + 0.01)
+        difference() {
+            children();
+            offset(delta = -fillet_reach(r, h)) children();
+        }
+}
+
+// Posts for the main PCB, filleted at the base. Posts close to the wall get
+// a web tying them in (pcb_post_web_gap).
+module pcb_posts() {
+    difference() {
+        union() {
+            translate([0, 0, panel_size.z - 0.01])
+                linear_extrude(pcb_front_z - panel_size.z + 0.01)
+                pcb_post_footprints();
+            base_fillet(fillet_radius) pcb_post_footprints();
+        }
+        for (p = pcb_posts) translate([p.x, p.y, panel_size.z + 2]) cylinder(d = pcb_post_hole, h = 50);
+    }
+}
+
+// The posts and their webs, seen from the front
+module pcb_post_footprints() {
+    in_min = [wall_thickness, wall_thickness];
+    in_max = [panel_size.x - wall_thickness, panel_size.y - wall_thickness];
+    for (p = pcb_posts) {
+        translate(p) circle(d = pcb_post_diameter);
+        w = pcb_post_web_width / 2;
+        r = pcb_post_diameter / 2;
+        if (p.x - r - in_min.x < pcb_post_web_gap) translate([in_min.x - 0.01, p.y - w]) square([p.x - in_min.x, 2 * w]);
+        if (in_max.x - p.x - r < pcb_post_web_gap) translate([p.x, p.y - w]) square([in_max.x - p.x + 0.01, 2 * w]);
+        if (p.y - r - in_min.y < pcb_post_web_gap) translate([p.x - w, in_min.y - 0.01]) square([2 * w, p.y - in_min.y]);
+        if (in_max.y - p.y - r < pcb_post_web_gap) translate([p.x - w, p.y]) square([2 * w, in_max.y - p.y + 0.01]);
     }
 }
 
@@ -189,7 +281,11 @@ module outer_wall() {
 // knob presses. Cut back wherever a part (or the USB plug) needs room.
 module ribs() {
     difference() {
-        rib_blanks();
+        union() {
+            rib_blanks();
+            base_fillet(fillet_radius)
+            for (x = rib_x) translate([x - rib_thickness / 2, wall_thickness]) square([rib_thickness, panel_size.y - 2 * wall_thickness]);
+        }
         part_keepouts(rib_clearance, usb_plug = false);
         usb_rib_cut(rib_clearance);
     }
@@ -224,8 +320,8 @@ module usb_rib_cut(c) {
 // One part's keep-out volume (by index into part_names), in place, grown by c
 module part_keepout(i, c) {
     if (i == 0) esp32_placement() esp32_keepout(c);
-    if (i == 1) encoder_placement(panel_holes[0], left_encoder_rotation) ky040_keepout(c);
-    if (i == 2) encoder_placement(panel_holes[1], right_encoder_rotation) ky040_keepout(c);
+    if (i == 1) ec11_placement(panel_holes[0]) ec11_keepout(c);
+    if (i == 2) ec11_placement(panel_holes[1]) ec11_keepout(c);
     if (i == 3) switch_placement(panel_holes[2]) mini_toggle_keepout(c, switch_nut_gap, mts102_body_size, mts102_body_height);
     if (i == 4) switch_placement(panel_holes[3]) mini_toggle_keepout(c, switch_nut_gap, mts103_body_size, mts103_body_height);
     if (i == 5) mic_placement(panel_holes[4]) inmp441_keepout(c);
@@ -256,6 +352,27 @@ module esp32_standoffs() {
         esp32_front_keepout(standoff_clearance);
         screen_band(standoff_clearance);
     }
+    // fillets at their base, trimmed the same way
+    difference() {
+        base_fillet(fillet_radius)
+        for (i = esp32_standoff_holes) {
+            h = esp32_mounting_holes[i];
+            esp32_placement_2d() translate([h.x, h.y]) circle(d = standoff_diameter);
+        }
+        esp32_placement() {
+            esp32_front_keepout(standoff_clearance);
+            screen_band(standoff_clearance);
+        }
+    }
+}
+
+// esp32_placement() for 2D children: board x, y to panel x, y
+module esp32_placement_2d() {
+    translate([esp32_screen_position.x, esp32_screen_position.y])
+    rotate(esp32_rotation)
+    mirror([0, 1])
+    translate([-esp32_screen_face_center.x, -esp32_screen_face_center.y])
+    children();
 }
 
 // The strip of board the screen runs along, the full width of the board
@@ -345,12 +462,11 @@ module esp32_placement() {
 }
 
 // Moves its children from encoder coordinates to panel coordinates: the
-// shaft through the hole at hole = [x, y, ...] pointing out of the front,
-// with the encoder body against the back of the panel, turned by rotation.
-module encoder_placement(hole, rotation = 0) {
-    translate([hole.x, hole.y, panel_size.z])
-    rotate([180, 0, 0])
-    rotate([0, 0, rotation])
+// encoder on the main PCB's front face, its shaft through the hole at
+// hole = [x, y, ...] and out of the front.
+module ec11_placement(hole) {
+    translate([hole.x, hole.y, pcb_front_z])
+    mirror([0, 0, 1])
     children();
 }
 

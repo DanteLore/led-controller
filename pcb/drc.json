@@ -1,0 +1,166 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-13T09:38:27",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "led-controller.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; 3 spokes connected to isolated island)",
+            "items": [
+                {
+                    "description": "Zone 'GND F.Cu' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 2.95,
+                        "y": 2.95
+                    },
+                    "uuid": "b94d2ba6-5a0f-4f87-9c6f-1a96a2f9e845"
+                },
+                {
+                    "description": "PTH pad 3 [GND] of J6",
+                    "pos": {
+                        "x": 14.04,
+                        "y": 34.69
+                    },
+                    "uuid": "bb6a1d21-8125-4187-8b43-31b9a50c8b85"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'led-controller'",
+            "items": [
+                {
+                    "description": "Footprint H1",
+                    "pos": {
+                        "x": 5.5,
+                        "y": 5.5
+                    },
+                    "uuid": "1205206f-b6e0-41d9-84e7-d683598fb649"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'led-controller'",
+            "items": [
+                {
+                    "description": "Footprint H5",
+                    "pos": {
+                        "x": 140.5,
+                        "y": 25.0
+                    },
+                    "uuid": "411c6d80-3682-4ff0-a59a-f83facc6b067"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'led-controller'",
+            "items": [
+                {
+                    "description": "Footprint H6",
+                    "pos": {
+                        "x": 140.5,
+                        "y": 44.5
+                    },
+                    "uuid": "9c5df932-4c09-43d7-bb0e-df66c347629c"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'led-controller'",
+            "items": [
+                {
+                    "description": "Footprint H4",
+                    "pos": {
+                        "x": 119.0,
+                        "y": 44.5
+                    },
+                    "uuid": "b97182ab-9dd1-4a86-8114-67cdc56ec375"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'led-controller'",
+            "items": [
+                {
+                    "description": "Footprint H3",
+                    "pos": {
+                        "x": 38.0,
+                        "y": 44.5
+                    },
+                    "uuid": "e74719fe-47c0-4995-a8e2-e85b3a71d5b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'led-controller'",
+            "items": [
+                {
+                    "description": "Footprint H2",
+                    "pos": {
+                        "x": 5.5,
+                        "y": 24.0
+                    },
+                    "uuid": "ed5cb9e6-9a9b-48aa-9211-95cc421de2bf"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'led-controller'",
+            "items": [
+                {
+                    "description": "Footprint U2",
+                    "pos": {
+                        "x": 60.0,
+                        "y": 34.7
+                    },
+                    "uuid": "73a14266-ddbf-4308-a455-9dd06feb34fd"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        }
+    ]
+}

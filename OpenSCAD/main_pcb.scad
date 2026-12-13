@@ -16,15 +16,15 @@
 // against the parts on the far face.
 
 use <lib/shapes.scad>
+use <lib/pin_header.scad>
 
 // *********************************************************************************
 // Board
 // *********************************************************************************
 
-// ESP32 header plastic (2.5) + 8.5 mm socket behind the ESP32's back face,
-// plus 0.2 so the pins never bottom out
-pcb_socket_height = 8.5;
-pcb_front_z = 7.3 + 2.5 + pcb_socket_height + 0.2;
+// pcb_front_z (the depth of its front face), pcb_socket_height and the posts
+// it screws to (pcb_posts) are in face_plate.scad: the posts are printed with
+// the panel
 pcb_thickness = 1.6;
 pcb_back_z = pcb_front_z + pcb_thickness;
 
@@ -34,12 +34,8 @@ pcb_min = [2.5, 2.5];
 pcb_max = [144, 47.5];
 pcb_corner_radius = 1.5;
 
-// Printed posts from the back of the panel to the PCB, M2.5 screws from behind
-pcb_post_diameter = 6;
-pcb_post_hole = 2.2;
 pcb_mounting_hole = 2.9;   // a little oversize: the PCB lines up on the ESP32's pins first
 pcb_screw_head = [4.5, 1.8];
-pcb_posts = [[5.5, 5.5], [5.5, 24], [38, 44.5], [119, 44.5], [140.5, 25], [140.5, 44.5]];
 
 // USB for flashing: a plug breakout in the ESP32's port (esp32.scad), four
 // short wires to solder pads on the front face, and a JST-XH on the back
@@ -57,7 +53,7 @@ lead_trimmed = 1.5;        // cut after soldering
 header_tail = 3;           // 0.1" header and socket tails, left as they are
 
 // *********************************************************************************
-// Parts: [reference, type, [x, y], rotation, face]
+// Parts: [reference, type, [x, y], rotation, face, label [x, y]]
 // *********************************************************************************
 
 // ESP32 header pins, from esp32.scad through esp32_placement():
@@ -75,45 +71,55 @@ c1_pos = [13.25, 18.5];   // clear of the antenna, between J1 and J2 (found by s
 // the LM2596 (between its pads)
 function pullup(i) = [67 + i * 4, 26];
 
+// The breakout headers' pins: each ESP32 pin, moved out of the socket rows
+// by this much (B row up, T row down), past the LM2596 and the board edge
+breakout_offset = 4.5;
+function breakout_pin(row, i) = esp32_pin(row, i) + [0, row == 0 ? -breakout_offset : breakout_offset];
+
 pcb_parts = [
     // Front face: the panel parts
-    ["J3 ESP32 B1-B15",  "socket15", esp32_pin(0, 14), 0, "front"],
-    ["J4 ESP32 T1-T15",  "socket15", esp32_pin(1, 14), 0, "front"],
-    ["J5 mic",           "socket3",  mic_pin(0, 0),    0, "front"],
-    ["J6 mic",           "socket3",  mic_pin(1, 0),    0, "front"],
-    ["SW1 left knob",    "ec11",     panel_holes[0],   0, "front"],
-    ["SW2 right knob",   "ec11",     panel_holes[1],   0, "front"],
-    ["J7 USB plug wires","wirepads4",usb_pads_pos,     0, "front"],
+    ["J3 ESP32 B1-B15",  "socket15", esp32_pin(0, 14), 0, "front", [73.5, 14.5]],
+    ["J4 ESP32 T1-T15",  "socket15", esp32_pin(1, 14), 0, "front", [73.5, 37.1]],
+    ["J5 mic",           "socket3",  mic_pin(0, 0),    0, "front", [5.6, 42.3]],
+    ["J6 mic",           "socket3",  mic_pin(1, 0),    0, "front", [11.5, 31.4]],
+    ["SW1 left knob",    "ec11",     panel_holes[0],   0, "front", [22, 34.6]],
+    ["SW2 right knob",   "ec11",     panel_holes[1],   0, "front", [130, 34.6]],
+    ["J7 USB plug wires","wirepads4",usb_pads_pos,     0, "front", [119.8, 39.8]],
 
     // Back face: power
-    ["J1 24V in",        "term2",    [12, 8],          0, "back"],
-    ["Q1 IRF4905",       "to220",    [30, 6],          0, "back"],
-    ["R10 gate-source",  "res",      [42, 5],          0, "back"],
-    ["R11 gate",         "res",      [42, 9.5],        0, "back"],
-    ["D2 15V zener",     "diode",    [42, 14],         0, "back"],
-    ["C1 1000uF 35V",    "cap_bulk", c1_pos,           0, "back"],
-    ["J2 strip",         "term3",    [18, 42],         0, "back"],
-    ["R1 330R data",     "res",      [36, 36],         0, "back"],
-    ["U2 LM2596",        "lm2596",   [60, 13.5],          0, "back"],
-    ["D1 1N5817",        "diode",    [106, 24],        90, "back"],
-    ["C2 100uF",         "cap_small",[109.5, 34.5],        0, "back"],
-    ["C3 100nF",         "cap_cer",  [106, 40],        0, "back"],
-    ["R12 LED",          "res",      [100, 44.5],        0, "back"],
-    ["D3 power LED",     "led",      [110, 44.5],        0, "back"],
-    ["J8 USB to socket", "term4",    [126, 40.5],        0, "back"],
+    ["J1 24V in",        "term2",    [12, 8],          0, "back", [19.6, 8]],
+    ["Q1 IRF4905",       "to220",    [30, 6],          0, "back", [30, 10.9]],
+    ["R10 gate-source",  "res",      [42, 4.4],        0, "back", [51, 4.4]],
+    ["R11 gate",         "res",      [42, 7.6],        0, "back", [51, 7.6]],
+    ["D2 15V zener",     "diode",    [42, 11],         0, "back", [50.5, 11]],
+    ["C1 1000uF 35V",    "cap_bulk", c1_pos,           0, "back", [13.25, 26.6]],
+    ["J2 strip",         "term3",    [18, 42],         0, "back", [20.5, 36.2]],
+    ["R1 330R data",     "res",      [35, 36],         0, "back", [35, 38.8]],
+    ["U2 LM2596",        "lm2596",   [60, 13.5],          0, "back", [81.85, 37.3]],
+    ["D1 1N5817",        "diode",    [106, 24],        90, "back", [110, 24]],
+    ["C2 100uF",         "cap_small",[109.5, 34.5],        0, "back", [114.5, 34.5]],
+    ["C3 100nF",         "cap_cer",  [106, 40],        0, "back", [110.5, 40]],
+    ["J8 USB to socket", "term4",    [126, 40.5],        0, "back", [122.3, 40.5]],
     // Toggles: wires come round the PCB's right edge into these
-    ["J9 power toggle",  "term2",    [140.5, 7.5],       90, "back"],
-    ["J10 mode toggle",  "term3",    [140.5, 31.5],      90, "back"],
+    ["J9 power toggle",  "term2",    [139.5, 7.5],       90, "back", [133.5, 8.8]],
+    ["J10 mode toggle",  "term3",    [139.5, 31.5],      90, "back", [133.2, 34]],
 
     // Back face: pull-ups to 3V3
-    ["R2 left CLK",      "res",      pullup(0),        90, "back"],
-    ["R3 left DT",       "res",      pullup(1),        90, "back"],
-    ["R4 left SW",       "res",      pullup(2),        90, "back"],
-    ["R5 right CLK",     "res",      pullup(3),        90, "back"],
-    ["R6 right DT",      "res",      pullup(4),        90, "back"],
-    ["R7 right SW",      "res",      pullup(5),        90, "back"],
-    ["R8 mode A",        "res",      pullup(6),        90, "back"],
-    ["R9 mode B",        "res",      pullup(7),        90, "back"],
+    ["R2 left CLK",      "res",      pullup(0),        90, "back", pullup(0) + [0, 7.3]],
+    ["R3 left DT",       "res",      pullup(1),        90, "back", pullup(1) + [0, 7.3]],
+    ["R4 left SW",       "res",      pullup(2),        90, "back", pullup(2) + [0, 7.3]],
+    ["R5 right CLK",     "res",      pullup(3),        90, "back", pullup(3) + [0, 7.3]],
+    ["R6 right DT",      "res",      pullup(4),        90, "back", pullup(4) + [0, 7.3]],
+    ["R7 right SW",      "res",      pullup(5),        90, "back", pullup(5) + [0, 7.3]],
+    ["R8 mode A",        "res",      pullup(6),        90, "back", pullup(6) + [0, 7.3]],
+    ["R9 mode B",        "res",      pullup(7),        90, "back", pullup(7) + [0, 7.3]],
+
+    // For other projects, fitted only when wanted: every ESP32 pin on a
+    // header beside its socket row (J11 the B row, J12 the T row), and I2C
+    // on GPIO21/22 (shared with the right knob; R6/R7 are its pull-ups)
+    ["J11 ESP32 B1-B15 out", "header15", breakout_pin(0, 14), 0, "back", [73.5, 4.2]],
+    ["J12 ESP32 T1-T15 out", "header15", breakout_pin(1, 14), 0, "back", [51, 44.5]],
+    ["J13 I2C",          "header4",  [98, 7],          0, "back", [110.5, 7]],
 ];
 
 function part_type(i) = pcb_parts[i][1];
@@ -124,14 +130,7 @@ function part_face(i) = pcb_parts[i][4];
 // pins: [x, y, width, depth, tail], tail = how far past the far face
 // *********************************************************************************
 
-// EC11 with switch: KiCad's RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm,
-// moved so the shaft is at the origin. 30 mm shaft, measured from the PCB.
-// Body and bushing measured.
-ec11_body = [12, 12.5, 6.35];    // measured
-ec11_bushing = [7, 7];          // diameter, length
-ec11_shaft = [6, 30];           // diameter, length from the PCB
-ec11_knob_gap = 1;              // knob's back face in front of the panel
-ec11_pin_tail = 3.4;            // pins are ~5 mm below the body
+// EC11: see ec11.scad
 
 // LM2596 module: pads in the corners, IN+/IN- at one end, OUT+/OUT- at the
 // other. Board, pad spacing and pot height measured (2026-12-12); the pads
@@ -165,7 +164,8 @@ function part_pins(type) =
     type == "cap_bulk" ? [for (x = [-2.5, 2.5]) [x, 0, 0.8, 0.8, lead_trimmed]] :
     type == "cap_small"? [for (x = [-1.25, 1.25]) [x, 0, 0.5, 0.5, lead_trimmed]] :
     type == "cap_cer"  ? [for (x = [-1.27, 1.27]) [x, 0, 0.5, 0.5, lead_trimmed]] :
-    type == "led"      ? [for (x = [-1.27, 1.27]) [x, 0, 0.5, 0.5, lead_trimmed]] :
+    type == "header15" ? [for (i = [0 : 14]) [i * 2.54, 0, 0.64, 0.64, header_tail]] :
+    type == "header4"  ? [for (i = [0 : 3])  [i * 2.54, 0, 0.64, 0.64, header_tail]] :
     type == "lm2596"   ? [for (p = buck_pads()) [p.x, p.y, 0.64, 0.64, header_tail]] :
     type == "wirepads4"? [for (i = [0 : 3]) [(i % 2) * 2.54, floor(i / 2) * 2.54, 0.6, 0.6, 0.5]] :
     [];
@@ -173,7 +173,7 @@ function part_pins(type) =
 module part_body(type) {
     if (type == "socket15") socket_strip(15);
     if (type == "socket3")  socket_strip(3);
-    if (type == "ec11")     ec11();
+    if (type == "ec11")     ec11(knob_z = pcb_front_z + ec11_knob_gap);
     if (type == "term2")    terminal_block(2);
     if (type == "term3")    terminal_block(3);
     if (type == "term4")    terminal_block(4);
@@ -183,7 +183,8 @@ module part_body(type) {
     if (type == "cap_bulk") radial_cap(13.1, 21, "#203a8a");      // measured; 5 mm lead spacing is standard
     if (type == "cap_small")radial_cap(6.3, 11, "#222");
     if (type == "cap_cer")  ceramic_cap();
-    if (type == "led")      led();
+    if (type == "header15") header_strip(15);
+    if (type == "header4")  header_strip(4);
     if (type == "lm2596")   lm2596();
 }
 
@@ -246,7 +247,8 @@ module part_clearance(i) {
 // a margin: the KiCad board keeps copper out of it, and no metal part may
 // sit in it (checks.scad)
 antenna_margin = 3;
-antenna_metal_types = ["cap_bulk", "cap_small", "to220", "lm2596", "ec11", "term2", "term3", "term4"];
+antenna_metal_types = ["cap_bulk", "cap_small", "to220", "lm2596", "ec11", "term2", "term3", "term4",
+                       "header15", "header4"];
 function is_metal(type) = len([for (m = antenna_metal_types) if (m == type) m]) > 0;
 module pcb_antenna_zone() {
     inset = 1.27 + 0.3;
@@ -275,6 +277,7 @@ module part_pads(i) {
 module main_pcb(explode = 0) {
     translate([0, 0, explode]) {
         pcb_board();
+        pcb_silkscreen();
         for (i = [0 : len(pcb_parts) - 1]) {
             part(i);
             part_pins_placed(i);
@@ -295,16 +298,25 @@ module pcb_board() {
     pcb_screw_heads();
 }
 
-// The posts on the back of the panel that the PCB screws to (printed with the panel)
-module pcb_posts_printed() {
-    color("grey")
-    for (p = pcb_posts)
-        translate([p.x, p.y, panel_size.z - 0.01])
-        difference() {
-            cylinder(d = pcb_post_diameter, h = pcb_front_z - panel_size.z + 0.01);
-            translate([0, 0, 2]) cylinder(d = pcb_post_hole, h = 50);
-        }
+// Reference labels on each face, like the silkscreen, readable from that side
+silk_size = 1.8;
+module pcb_silkscreen() {
+    color("white", $alpha)
+    for (q = pcb_parts) if (len(q) > 5) {
+        ref = split_ref(q[0]);
+        size = len(ref) > 2 && q[1] == "res" ? 1.5 : silk_size;
+        if (q[4] == "front")
+            translate([q[5].x, q[5].y, pcb_front_z - 0.02]) mirror([0, 1, 0]) mirror([0, 0, 1])
+            linear_extrude(0.03) text(ref, size = size, halign = "center", valign = "center");
+        else
+            translate([q[5].x, q[5].y, pcb_back_z - 0.01]) rotate(180)
+            linear_extrude(0.03) text(ref, size = size, halign = "center", valign = "center");
+    }
 }
+
+// The reference: the part name up to its first space
+function split_ref(name, i = 0) =
+    i >= len(name) || name[i] == " " ? "" : str(name[i], split_ref(name, i + 1));
 
 module pcb_screw_heads() {
     color("silver", $alpha)
@@ -325,17 +337,6 @@ module socket_strip(n) {
     }
 }
 
-// EC11 encoder, shaft axis at the origin, with its knob in front of the panel
-module ec11() {
-    color("#2a8", $alpha) translate([-ec11_body.x / 2, -ec11_body.y / 2, 0]) cube([ec11_body.x, ec11_body.y, 1.5]);
-    color("silver", $alpha) {
-        translate([-ec11_body.x / 2, -ec11_body.y / 2, 1.5]) cube([ec11_body.x, ec11_body.y, ec11_body.z - 1.5]);
-        translate([0, 0, ec11_body.z]) cylinder(d = ec11_bushing[0], h = ec11_bushing[1]);
-        cylinder(d = ec11_shaft[0], h = ec11_shaft[1]);
-    }
-    // knob: its back face ec11_knob_gap in front of the panel
-    translate([0, 0, pcb_front_z + ec11_knob_gap]) ky040_knob();
-}
 
 // 0.1" screw terminal blocks (the 2-, 3- and 4-way ones in stock): pin 1 at
 // the origin, pins along +X, wires in from -Y, screws on top.
@@ -381,8 +382,12 @@ module ceramic_cap() {
     color("#e3b33a", $alpha) translate([-2, -1.25, 0]) cube([4, 2.5, 5]);
 }
 
-module led() {
-    color("red", 0.8 * $alpha) { cylinder(d = 3, h = 4); translate([0, 0, 4]) sphere(d = 3); }
+// Male 0.1" header (lib/pin_header.scad) without its tails: part_pins has those
+module header_strip(n) {
+    intersection() {
+        pin_header(n);
+        translate([-2, -2, 0]) cube([n * 2.54 + 2, 4, 10]);
+    }
 }
 
 // The breakout's four wires, from its pads to J7 on the front face:

@@ -16,8 +16,8 @@ if (check == "esp32")    intersection() { face_plate(); esp32_placement() esp32(
 if (check == "encoders") intersection() {
     face_plate();
     union() {
-        encoder_placement(panel_holes[0], left_encoder_rotation) ky040(knob = false);
-        encoder_placement(panel_holes[1], right_encoder_rotation) ky040(knob = false);
+        ec11_placement(panel_holes[0]) ec11();
+        ec11_placement(panel_holes[1]) ec11();
     }
 }
 if (check == "switches") intersection() {
@@ -70,24 +70,23 @@ if (check == "usb_plug") intersection() {
     union() { esp32_placement() esp32_usb_breakout(); usb_wires(); }
     union() {
         face_plate();
-        pcb_posts_printed();
-        translate([0, 0, 0.01]) pcb_board();   // the wires end on its face
+            translate([0, 0, 0.01]) pcb_board();   // the wires end on its face
         for (i = [0 : len(pcb_parts) - 1]) if (pcb_parts[i][1] != "wirepads4") { part(i); part_pins_placed(i); }
     }
 }
-// No metal part behind the ESP32's antenna
+// No metal part, and no copper pad, behind the ESP32's antenna
 if (check == "antenna") intersection() {
     pcb_antenna_zone();
-    for (i = [0 : len(pcb_parts) - 1])
-        if (is_metal(part_type(i)))
-            { part(i); part_clearance(i); }
+    for (i = [0 : len(pcb_parts) - 1]) {
+        if (is_metal(part_type(i))) { part(i); part_clearance(i); }
+        part_pads(i);
+    }
 }
 // The board itself against the panel and its parts
 if (check == "pcb_board") intersection() { pcb_board(); pcb_front_obstacles(); }
 
 module pcb_front_obstacles() {
     face_plate();
-    pcb_posts_printed();
     esp32_placement() esp32();
     switch_placement(panel_holes[2]) mts102();
     switch_placement(panel_holes[3]) mts103();

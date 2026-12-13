@@ -8,8 +8,8 @@ include <face_plate.scad>
 include <main_pcb.scad>
 
 /* [Mock-up] */
-// panel, pcb (board and parts only), or all
-show = "all"; // [all, panel, pcb]
+// all, panel (and its parts), pcb (board and parts only), or part (the printed panel alone)
+show = "all"; // [all, panel, pcb, part]
 // Cut away everything above this panel y (0 = no cut), to see the stack side on
 section_y = 0; // [0:1:50]
 // Cut away everything left of this panel x (0 = no cut), to see the stack side on
@@ -25,8 +25,9 @@ board_display = "solid";
 rotate([-90, 0, 0])   // panel coordinates to the right way up
 difference() {
     union() {
-        if (show != "pcb") mockup_panel();
-        if (show != "panel") main_pcb(explode);
+        if (show == "part") face_plate();
+        if (show == "all" || show == "panel") mockup_panel();
+        if (show == "all" || show == "pcb") main_pcb(explode);
     }
     // Cut faces take the cutter's colour
     if (section_y > 0) color("#f4d6b8") translate([-10, -10, -40]) cube([200, section_y + 10, 120]);
@@ -40,7 +41,6 @@ difference() {
 // PCB's EC11s, plus the posts the PCB screws to
 module mockup_panel() {
     face_plate();
-    pcb_posts_printed();
     esp32_placement() esp32();
     esp32_placement() esp32_usb_breakout();
     usb_wires();
