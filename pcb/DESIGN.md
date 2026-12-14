@@ -34,7 +34,7 @@ The PCB sits on posts printed with the panel (`pcb_posts` in `face_plate.scad`).
 ## USB (flashing from the back of the box)
 
 - Parts: a USB-C plug and socket breakout kit.
-  - The green plug board (16 × 8mm) goes in the ESP32's own port, with about 9.5mm sticking out.
+  - The green plug board goes in the ESP32's own port. Measured: it reaches 11.9mm out past the ESP32 board's edge and is 8.25mm across. Its far end sits right over J7, so the wires are short.
   - The blue socket board (JRC-B008, 14.6 × 9.8mm) goes in the back wall of the box.
 - **Four short wires** run from its pads to **J7**, a 2×2 group of solder pads on the PCB's front face just below the right encoder. The plug comes away with the PCB.
 - Tracks carry VBUS, D−, D+ and GND to **J8**, a 4-way screw terminal on the back face. A lead goes from J8 to the socket board in the box wall.
@@ -45,7 +45,7 @@ The PCB sits on posts printed with the panel (`pcb_posts` in `face_plate.scad`).
 - **CC resistors:** the socket needs a 5.1k resistor from *each* of CC1 and CC2 to GND, or a USB-C-to-C cable from a laptop won't switch on 5V.
   - The blue board shows one resistor (R1). If it only works one way up with a C-to-C cable, that's why: add the second 5.1k, or use a USB-A-to-C cable.
   - Both boards must break out D+ and D−. Charge-only boards exist.
-- **Plug size:** the plug model (`esp32_usb_breakout` in `esp32.scad`) only takes its length and width from the seller's drawing. The plug's height, the carrier and the PCB are estimated, so measure them (see below).
+- **Plug size:** the plug model (`esp32_usb_breakout` in `esp32.scad`) uses the measured reach and width. The split between metal plug, plastic carrier and PCB, and their heights, are still estimated. They only matter if something sits close above or below it, and the fit checks show nothing does.
 - **Power:** with 24V off, USB powers just the ESP32, so flashing doesn't need the strip supply. With both on, D1 stops USB back-feeding the buck.
 
 ## Back face (into the box)
@@ -146,13 +146,12 @@ The CAD models are partly estimated. Calipers please, and a photo with a ruler w
 8. Header plastic height and pin length.
 
 ### USB-C plug board (green, from the kit)
-9. ★ Metal plug: width, height, and length from the black plastic piece to the tip.
-10. ★ Black plastic piece: length, width, height.
-11. ★ Small PCB: length, width, thickness, and whether it sits centred on the plug's height or off to one side.
-12. Its pads: names (V, D−, D+, G?) and where they are. Also check it really breaks out D+ and D−.
+9. ~~Reach out past the ESP32's edge, and width~~ (done: 11.9mm, 8.25mm).
+10. Height of the thickest part (plastic piece or PCB), and whether the PCB sits centred on the plug or off to one side. Nice to have, not ★.
+11. Its pads: names (V, D−, D+, G?) and where they are. Also check it really breaks out D+ and D−.
 
 ### USB-C socket board (blue, JRC-B008)
-13. Size, pad names and positions, and whether R1 is the only resistor (see CC resistors above). This only matters for the box, not the PCB.
+12. Size, pad names and positions, and whether R1 is the only resistor (see CC resistors above). This only matters for the box, not the PCB.
 
 ### Pin identities (the board's nets depend on them)
 - LM2596: with the module fitted (components facing into the box), which corner pad is IN+, IN−, OUT+ and OUT−. Assumed: IN at one end and OUT at the other, with − on the side nearer the PCB's top edge. A photo will do.

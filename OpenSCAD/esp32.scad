@@ -216,21 +216,25 @@ module esp32_usb_plug_keepout(c) {
 
 // A USB-C plug breakout board in the port (plug, plastic carrier, small PCB
 // with V, D-, D+, G pads at its far end), wired to the main PCB for flashing
-// through the box. Board coordinates. From the seller's drawing: 16 mm long
-// overall, 8 mm wide; the rest is estimated, so measure before relying on it.
+// through the box. Board coordinates. Measured (2026-12-14): it reaches 11.9 mm
+// out past the ESP32 board's edge and is 8.25 mm across at its widest. The
+// split between plug, carrier and PCB, and the heights, are still estimated.
+esp32_usb_breakout_reach = 11.9;            // out past the board edge, plugged in
+esp32_usb_breakout_width = 8.25;
 esp32_usb_breakout_inside = 6.5;            // plug length inside the port
-esp32_usb_breakout_shell = [9.2, 8.3, 2.6];  // length (inside + out), width, height
-esp32_usb_breakout_carrier = [1.5, 8.6, 3.6];
-esp32_usb_breakout_pcb = [5.3, 8, 1];
+esp32_usb_breakout_shell = [9.2, esp32_usb_breakout_width, 2.6];  // length (inside + out), width, height
+esp32_usb_breakout_carrier = [1.5, esp32_usb_breakout_width, 3.6];
+esp32_usb_breakout_pcb = [esp32_usb_breakout_reach - esp32_usb_overhang       // the rest
+                          - (esp32_usb_breakout_shell.x - esp32_usb_breakout_inside)
+                          - esp32_usb_breakout_carrier.x,
+                          esp32_usb_breakout_width, 1];
 esp32_usb_breakout_pad_pitch = 2;
 
 // The plug's axis, at the middle of the port: [y, z]
 function esp32_usb_axis() = [esp32_usb_offset.y + esp32_usb_size.y / 2,
                              esp32_usb_offset.z + esp32_usb_size.z / 2];
 // Board x of the breakout's far end, where the wires come off
-function esp32_usb_breakout_end_x() =
-    esp32_usb_offset.x + esp32_usb_breakout_inside
-    - esp32_usb_breakout_shell.x - esp32_usb_breakout_carrier.x - esp32_usb_breakout_pcb.x;
+function esp32_usb_breakout_end_x() = -esp32_usb_breakout_reach;
 
 module esp32_usb_breakout() {
     a = esp32_usb_axis();
